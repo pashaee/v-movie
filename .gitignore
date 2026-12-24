@@ -1,0 +1,37 @@
+# --- Build output ------------------------------------------------------------------
+build/
+/app/build/
+/app/release/
+/captures
+.externalNativeBuild
+.cxx
+.gradle/
+/.kotlin/
+*.apk
+*.aab
+
+# --- Local machine configuration ---------------------------------------------------
+local.properties
+.DS_Store
+.idea/
+*.iml
+/.idea/caches
+/.idea/libraries
+/.idea/modules.xml
+/.idea/workspace.xml
+/.idea/navEditor.xml
+/.idea/assetWizardSettings.xml
+
+# --- Signing material must never be committed --------------------------------------
+# Release signing uses VMOVIE_KEYSTORE / VMOVIE_KEYSTORE_PASSWORD / VMOVIE_KEY_ALIAS /
+# VMOVIE_KEY_PASSWORD (locally or through GitHub Secrets), never repository files.
+*.jks
+*.keystore
+*.b64
+keystore.properties
+
+# --- Crash dumps / build logs ------------------------------------------------------
+hs_err_pid*.log
+replay_pid*.log
+*.hprof
+buildcheck.log

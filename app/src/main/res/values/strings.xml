@@ -1,0 +1,133 @@
+<resources>
+    <string name="app_name">v-movie</string>
+
+    <!-- Home -->
+    <string name="home_title">v-movie</string>
+    <string name="home_empty">No items found.</string>
+    <string name="tab_movies">Movies</string>
+    <string name="tab_series">Series</string>
+    <string name="sort_created">Newest</string>
+    <string name="sort_imdb">IMDb rating</string>
+    <string name="sort_year">Release year</string>
+    <string name="genre_all">All genres</string>
+    <string name="country_all">All countries</string>
+    <string name="badge_from_cache">Showing cached data</string>
+    <string name="section_favorites">Favorites</string>
+    <string name="favorites_empty">No favorites yet.</string>
+    <string name="badge_imdb">IMDb %1$s</string>
+    <string name="action_more">More &gt;</string>
+    <string name="dropdown_label">%1$s ▾</string>
+
+    <!-- Home rows -->
+    <string name="home_row_year_2026">New in 2026</string>
+    <string name="home_row_latest_movies">Latest movies</string>
+    <string name="home_row_latest_series">Latest series</string>
+    <string name="home_row_animation">Latest animations</string>
+    <string name="home_row_anime">Latest anime</string>
+
+    <!-- Bottom navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_movies">Movies</string>
+    <string name="nav_series">Series</string>
+    <string name="nav_tv">TV</string>
+    <string name="nav_search">Search</string>
+
+    <!-- Side drawer -->
+    <string name="menu_open">Open menu</string>
+    <string name="menu_categories">Categories</string>
+    <string name="menu_telegram_title">Telegram v-movie</string>
+    <string name="snackbar_refresh_started">Refreshing…</string>
+    <string name="snackbar_refresh_done">Refresh completed.</string>
+
+    <!-- Splash -->
+    <string name="splash_logo_description">v-movie logo</string>
+
+    <!-- Genre categories page -->
+    <string name="genres_title">Categories</string>
+    <string name="genres_empty">No categories found.</string>
+    <string name="genre_empty">No items in this category.</string>
+    <string name="sort_newest">Newest</string>
+
+    <!-- Search -->
+    <string name="search_title">Search</string>
+    <string name="search_hint">Search movies or series…</string>
+    <string name="search_idle">Type a movie or series name to search.</string>
+    <string name="search_empty">No results found.</string>
+
+    <!-- Detail -->
+    <string name="detail_title">Details</string>
+    <string name="detail_description">Synopsis</string>
+    <string name="detail_sources">Available qualities</string>
+    <string name="detail_no_sources">No playable source available.</string>
+    <string name="detail_seasons">Seasons</string>
+    <string name="detail_episodes">Episodes</string>
+    <string name="detail_loading_seasons">Loading seasons…</string>
+    <string name="detail_seasons_error">Failed to load seasons</string>
+    <string name="detail_not_found">Details are not available for this item.</string>
+    <string name="detail_cast">Cast &amp; crew</string>
+    <string name="detail_director">Director</string>
+    <string name="detail_stars">Starring</string>
+    <string name="action_add_favorite">Add to favorites</string>
+    <string name="action_remove_favorite">Remove from favorites</string>
+
+    <!-- States -->
+    <string name="state_loading">Loading…</string>
+    <string name="state_loading_more">Loading more…</string>
+    <string name="error_generic">Could not load data. Check your internet connection.</string>
+    <string name="append_error">Failed to load more</string>
+
+    <!-- Live TV -->
+    <string name="tv_title">Live TV</string>
+    <string name="tv_search_hint">Search channels…</string>
+    <string name="tv_group_all">All groups</string>
+    <string name="tv_empty">No channels found.</string>
+    <string name="tv_source_m3u">M3U playlist</string>
+    <string name="tv_source_search">Search result</string>
+
+    <!-- Live TV categories -->
+    <string name="tv_category_persian">Persian</string>
+    <string name="tv_category_irib">IRIB</string>
+    <string name="tv_category_news">News</string>
+    <string name="tv_category_movies">Movies</string>
+    <string name="tv_category_sports">Sports</string>
+    <string name="tv_category_music">Music</string>
+    <string name="tv_category_entertainment">Entertainment</string>
+    <string name="tv_category_kids">Kids</string>
+    <string name="tv_category_documentary">Documentary</string>
+
+    <!-- Actions -->
+    <string name="action_retry">Retry</string>
+    <string name="action_back">Back</string>
+    <string name="action_close">Close</string>
+    <string name="action_play">Play</string>
+    <string name="action_download">Download</string>
+    <string name="action_home">Home</string>
+    <string name="action_refresh">Refresh</string>
+    <string name="action_live_tv">TV</string>
+
+    <!-- Movie card -->
+    <string name="movie_meta">%1$s • IMDb %2$s</string>
+    <string name="poster_description">Poster of %1$s</string>
+
+    <!-- Player -->
+    <string name="player_title">Player</string>
+    <string name="player_no_url">No playable source for this item.</string>
+    <string name="player_error">Playback error.</string>
+    <string name="player_live">Live</string>
+    <string name="player_settings">Player settings</string>
+    <string name="player_settings_open">Open player settings</string>
+    <string name="player_settings_brightness">Brightness</string>
+    <string name="player_brightness_value">Brightness %1$d%%</string>
+    <string name="subtitle_size">Subtitle size</string>
+    <string name="subtitle_tracks">Subtitle track</string>
+    <string name="subtitle_auto">Automatic</string>
+    <string name="subtitle_off">Off</string>
+    <string name="subtitle_track_unknown">Track %1$d</string>
+    <string name="subtitle_small">Small</string>
+    <string name="subtitle_medium">Medium</string>
+    <string name="subtitle_large">Large</string>
+
+    <string name="download_started">Download started.</string>
+    <string name="download_unsupported">This link cannot be downloaded directly.</string>
+    <string name="download_failed">Could not start the download.</string>
+</resources>

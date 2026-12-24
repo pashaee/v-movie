@@ -1,0 +1,48 @@
+# Project specific R8 rules.
+# AGP 9 combines every *.keep file in src/main/keepRules and passes them to R8.
+# (This replaces the classic app/proguard-rules.pro file.)
+
+# Readable crash traces + metadata needed by reflection based libraries.
+-keepattributes Signature,InnerClasses,EnclosingMethod,*Annotation*,Exceptions
+-keepattributes SourceFile,LineNumberTable
+-renamesourcefileattribute SourceFile
+
+# BuildConfig holds the API key / server URLs / playlist URL (never hardcoded in classes).
+-keep class com.example.v_movie.BuildConfig { *; }
+
+# ---------------------------------------------------------------------------
+# kotlinx.serialization
+# ---------------------------------------------------------------------------
+# Retrofit search/DTO layer
+-keep,includedescriptorclasses class com.example.v_movie.data.remote.dto.**$$serializer { *; }
+-keepclassmembers class com.example.v_movie.data.remote.dto.** { *** Companion; }
+-keepclasseswithmembers class com.example.v_movie.data.remote.dto.** {
+    kotlinx.serialization.KSerializer serializer(...);
+}
+
+# Domain models serialized into the Room cache (seasons JSON, media sources JSON)
+-keep,includedescriptorclasses class com.example.v_movie.domain.model.Season$$serializer { *; }
+-keep,includedescriptorclasses class com.example.v_movie.domain.model.Episode$$serializer { *; }
+-keep,includedescriptorclasses class com.example.v_movie.domain.model.MediaSource$$serializer { *; }
+-keepclasseswithmembers class com.example.v_movie.domain.model.Season {
+    kotlinx.serialization.KSerializer serializer(...);
+}
+-keepclasseswithmembers class com.example.v_movie.domain.model.Episode {
+    kotlinx.serialization.KSerializer serializer(...);
+}
+-keepclasseswithmembers class com.example.v_movie.domain.model.MediaSource {
+    kotlinx.serialization.KSerializer serializer(...);
+}
+-keepclassmembers class com.example.v_movie.domain.model.Season { *** Companion; }
+-keepclassmembers class com.example.v_movie.domain.model.Episode { *** Companion; }
+-keepclassmembers class com.example.v_movie.domain.model.MediaSource { *** Companion; }
+
+# ---------------------------------------------------------------------------
+# Retrofit (method + parameter annotations drive request building)
+# ---------------------------------------------------------------------------
+-keepclassmembers,allowshrinking,allowobfuscation interface * {
+    @retrofit2.http.* <methods>;
+}
+-if interface * { @retrofit2.http.* <methods>; } -keep,allowobfuscation interface <1>
+-keep,allowobfuscation,allowshrinking class retrofit2.Response
+-keep,allowobfuscation,allowshrinking class kotlin.coroutines.Continuation

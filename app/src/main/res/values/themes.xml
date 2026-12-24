@@ -1,0 +1,25 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!--
+        Base theme shared by every API level. The splash screen items are added in
+        res/values-v31/themes.xml so Android 12+ shows the system splash with the same
+        background/logo as the Compose splash, without any jump.
+    -->
+    <style name="Theme.Vmovie.Base" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <!-- Always-dark base palette (independent of the system light/dark setting). -->
+        <item name="colorPrimary">@color/purple_200</item>
+        <item name="colorPrimaryVariant">@color/purple_700</item>
+        <item name="colorOnPrimary">@color/black</item>
+        <!-- Secondary brand color. -->
+        <item name="colorSecondary">@color/teal_200</item>
+        <item name="colorSecondaryVariant">@color/teal_200</item>
+        <item name="colorOnSecondary">@color/black</item>
+        <!-- Status bar color. -->
+        <item name="android:statusBarColor">?attr/colorPrimaryVariant</item>
+        <!-- Dark window background prevents a white flash before the Compose splash. -->
+        <item name="android:windowBackground">@color/splash_background</item>
+        <!-- Customize your theme here. -->
+    </style>
+
+    <!-- Application theme (API < 31: no system splash, the Compose splash covers it). -->
+    <style name="Theme.Vmovie" parent="Theme.Vmovie.Base" />
+</resources>

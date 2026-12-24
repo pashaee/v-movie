@@ -1,0 +1,50 @@
+# Keep rules for third-party libraries used by v-movie.
+# (Libraries also ship their own consumer rules; these cover our own classes that are
+# looked up by name at runtime and silence harmless optional-dependency warnings.)
+
+# ---------------------------------------------------------------------------
+# Room (schema version 4: movies/catalog/media/seasons/library/channels cache)
+# ---------------------------------------------------------------------------
+-keep class com.example.v_movie.data.local.** { *; }
+-keep class * extends androidx.room.RoomDatabase { <init>(); }
+-dontwarn androidx.room.paging.**
+
+# ---------------------------------------------------------------------------
+# Hilt / Dagger (generated components + inject annotations)
+# ---------------------------------------------------------------------------
+-keep class dagger.hilt.** { *; }
+-keep class javax.inject.** { *; }
+-keep class * extends dagger.hilt.internal.GeneratedComponent { *; }
+-keep class * implements dagger.hilt.internal.GeneratedComponent { *; }
+-keep,allowobfuscation,allowshrinking @interface dagger.hilt.android.HiltAndroidApp
+-keep,allowobfuscation,allowshrinking @interface dagger.hilt.android.AndroidEntryPoint
+-keep,allowobfuscation,allowshrinking @interface dagger.hilt.android.lifecycle.HiltViewModel
+-dontwarn dagger.hilt.**
+
+# ---------------------------------------------------------------------------
+# OkHttp / Okio (also used for the IPTV M3U playlist client)
+# ---------------------------------------------------------------------------
+-dontwarn okhttp3.**
+-dontwarn okio.**
+-dontwarn org.conscrypt.**
+-dontwarn org.bouncycastle.**
+-dontwarn org.openjsse.**
+
+# ---------------------------------------------------------------------------
+# Retrofit / kotlinx optional dependencies
+# ---------------------------------------------------------------------------
+-dontwarn javax.annotation.**
+-dontwarn retrofit2.KotlinExtensions
+-dontwarn retrofit2.KotlinExtensions$*
+-dontwarn kotlinx.serialization.**
+-dontwarn kotlinx.coroutines.**
+
+# ---------------------------------------------------------------------------
+# Coil image loading
+# ---------------------------------------------------------------------------
+-dontwarn coil.**
+
+# ---------------------------------------------------------------------------
+# Media3 / ExoPlayer
+# ---------------------------------------------------------------------------
+-dontwarn androidx.media3.**

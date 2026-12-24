@@ -1,0 +1,133 @@
+<resources>
+    <string name="app_name">v-movie</string>
+
+    <!-- Home -->
+    <string name="home_title">v-movie</string>
+    <string name="home_empty">موردی یافت نشد.</string>
+    <string name="tab_movies">فیلم‌ها</string>
+    <string name="tab_series">سریال‌ها</string>
+    <string name="sort_created">جدیدترین</string>
+    <string name="sort_imdb">امتیاز IMDb</string>
+    <string name="sort_year">سال ساخت</string>
+    <string name="genre_all">همه ژانرها</string>
+    <string name="country_all">همه کشورها</string>
+    <string name="badge_from_cache">نمایش از کش</string>
+    <string name="section_favorites">علاقه‌مندی‌ها</string>
+    <string name="favorites_empty">هنوز موردی به علاقه‌مندی‌ها اضافه نشده است.</string>
+    <string name="badge_imdb">IMDb %1$s</string>
+    <string name="action_more">بیشتر &gt;</string>
+    <string name="dropdown_label">%1$s ▾</string>
+
+    <!-- Home rows -->
+    <string name="home_row_year_2026">تازه‌های ۲۰۲۶</string>
+    <string name="home_row_latest_movies">جدیدترین فیلم‌ها</string>
+    <string name="home_row_latest_series">جدیدترین سریال‌ها</string>
+    <string name="home_row_animation">جدیدترین انیمیشن‌ها</string>
+    <string name="home_row_anime">جدیدترین انیمه‌ها</string>
+
+    <!-- Bottom navigation -->
+    <string name="nav_home">خانه</string>
+    <string name="nav_movies">فیلم</string>
+    <string name="nav_series">سریال</string>
+    <string name="nav_tv">تلویزیون</string>
+    <string name="nav_search">جستجو</string>
+
+    <!-- Side drawer -->
+    <string name="menu_open">باز کردن منو</string>
+    <string name="menu_categories">دسته‌بندی‌ها</string>
+    <string name="menu_telegram_title">تلگرام v-movie</string>
+    <string name="snackbar_refresh_started">در حال بروزرسانی…</string>
+    <string name="snackbar_refresh_done">به‌روزرسانی انجام شد.</string>
+
+    <!-- Splash -->
+    <string name="splash_logo_description">لوگوی v-movie</string>
+
+    <!-- Genre categories page -->
+    <string name="genres_title">دسته‌بندی‌ها</string>
+    <string name="genres_empty">دسته‌بندی‌ای یافت نشد.</string>
+    <string name="genre_empty">موردی در این دسته یافت نشد.</string>
+    <string name="sort_newest">جدیدترین</string>
+
+    <!-- Search -->
+    <string name="search_title">جستجو</string>
+    <string name="search_hint">جستجوی فیلم یا سریال…</string>
+    <string name="search_idle">برای جستجو، نام فیلم یا سریال را تایپ کنید.</string>
+    <string name="search_empty">نتیجه‌ای یافت نشد.</string>
+
+    <!-- Detail -->
+    <string name="detail_title">جزئیات</string>
+    <string name="detail_description">خلاصه داستان</string>
+    <string name="detail_sources">کیفیت‌های موجود</string>
+    <string name="detail_no_sources">منبعی برای پخش موجود نیست.</string>
+    <string name="detail_seasons">فصل‌ها</string>
+    <string name="detail_episodes">قسمت‌ها</string>
+    <string name="detail_loading_seasons">در حال بارگذاری فصل‌ها…</string>
+    <string name="detail_seasons_error">خطا در دریافت فصل‌ها</string>
+    <string name="detail_not_found">اطلاعات این مورد در دسترس نیست.</string>
+    <string name="detail_cast">ستارگان و کارگردان</string>
+    <string name="detail_director">کارگردان</string>
+    <string name="detail_stars">ستارگان</string>
+    <string name="action_add_favorite">افزودن به علاقه‌مندی‌ها</string>
+    <string name="action_remove_favorite">حذف از علاقه‌مندی‌ها</string>
+
+    <!-- States -->
+    <string name="state_loading">در حال بارگذاری…</string>
+    <string name="state_loading_more">در حال بارگذاری بیشتر…</string>
+    <string name="error_generic">دریافت اطلاعات ناموفق بود. اتصال اینترنت را بررسی کنید.</string>
+    <string name="append_error">خطا در بارگذاری بیشتر</string>
+
+    <!-- Live TV -->
+    <string name="tv_title">تلویزیون زنده</string>
+    <string name="tv_search_hint">جستجوی کانال…</string>
+    <string name="tv_group_all">همه گروه‌ها</string>
+    <string name="tv_empty">کانالی یافت نشد.</string>
+    <string name="tv_source_m3u">پلی‌لیست M3U</string>
+    <string name="tv_source_search">نتیجه جستجو</string>
+
+    <!-- Live TV categories -->
+    <string name="tv_category_persian">Persian</string>
+    <string name="tv_category_irib">صدا و سیما</string>
+    <string name="tv_category_news">خبری</string>
+    <string name="tv_category_movies">فیلم</string>
+    <string name="tv_category_sports">ورزشی</string>
+    <string name="tv_category_music">موسیقی</string>
+    <string name="tv_category_entertainment">سرگرمی</string>
+    <string name="tv_category_kids">کودکان</string>
+    <string name="tv_category_documentary">مستند</string>
+
+    <!-- Actions -->
+    <string name="action_retry">تلاش دوباره</string>
+    <string name="action_back">بازگشت</string>
+    <string name="action_close">بستن</string>
+    <string name="action_play">پخش</string>
+    <string name="action_download">دانلود</string>
+    <string name="action_home">خانه</string>
+    <string name="action_refresh">به‌روزرسانی</string>
+    <string name="action_live_tv">تلویزیون</string>
+
+    <!-- Movie card -->
+    <string name="movie_meta">%1$s • IMDb %2$s</string>
+    <string name="poster_description">پوستر %1$s</string>
+
+    <!-- Player -->
+    <string name="player_title">پخش‌کننده</string>
+    <string name="player_no_url">منبع قابل پخشی برای این مورد وجود ندارد.</string>
+    <string name="player_error">خطا در پخش.</string>
+    <string name="player_live">پخش زنده</string>
+    <string name="player_settings">تنظیمات پخش</string>
+    <string name="player_settings_open">باز کردن تنظیمات پخش</string>
+    <string name="player_settings_brightness">روشنایی</string>
+    <string name="player_brightness_value">روشنایی %1$d٪</string>
+    <string name="subtitle_size">اندازه زیرنویس</string>
+    <string name="subtitle_tracks">زیرنویس موجود</string>
+    <string name="subtitle_auto">خودکار</string>
+    <string name="subtitle_off">غیرفعال</string>
+    <string name="subtitle_track_unknown">ترک %1$d</string>
+    <string name="subtitle_small">کوچک</string>
+    <string name="subtitle_medium">متوسط</string>
+    <string name="subtitle_large">بزرگ</string>
+
+    <string name="download_started">دانلود آغاز شد.</string>
+    <string name="download_unsupported">این لینک قابل دانلود مستقیم نیست.</string>
+    <string name="download_failed">شروع دانلود ناموفق بود.</string>
+</resources>
