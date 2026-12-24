@@ -18,9 +18,8 @@ jobs:
     name: Test, build and publish v-movie
     runs-on: ubuntu-latest
     env:
-      # Signing material (GitHub Secrets). The keystore itself arrives base64 encoded and is
-      # decoded into the ephemeral runner temp directory, never into the workspace.
-      VMOVIE_KEYSTORE: ${{ runner.temp }}/keystore/release.jks
+      # Signing credentials (GitHub Secrets). The decoded keystore path is exported
+      # into GITHUB_ENV after decoding inside the step below.
       VMOVIE_KEYSTORE_PASSWORD: ${{ secrets.VMOVIE_KEYSTORE_PASSWORD }}
       VMOVIE_KEY_ALIAS: ${{ secrets.VMOVIE_KEY_ALIAS }}
       VMOVIE_KEY_PASSWORD: ${{ secrets.VMOVIE_KEY_PASSWORD }}
@@ -61,23 +60,20 @@ jobs:
         run: |
           set -euo pipefail
           missing=0
-          for name in VMOVIE_KEYSTORE_BASE64; do
-            if [ -z "${!name:-}" ]; then
-              echo "::error::GitHub secret ${name} is not configured"
-              missing=1
-            fi
-          done
-          for name in VMOVIE_KEYSTORE_PASSWORD VMOVIE_KEY_ALIAS VMOVIE_KEY_PASSWORD; do
+          for name in VMOVIE_KEYSTORE_BASE64 VMOVIE_KEYSTORE_PASSWORD VMOVIE_KEY_ALIAS VMOVIE_KEY_PASSWORD; do
             if [ -z "${!name:-}" ]; then
               echo "::error::GitHub secret ${name} is not configured"
               missing=1
             fi
           done
           [ "${missing}" -eq 0 ]
-          mkdir -p "$(dirname "${VMOVIE_KEYSTORE}")"
-          printf '%s' "${VMOVIE_KEYSTORE_BASE64}" | base64 --decode > "${VMOVIE_KEYSTORE}"
-          chmod 600 "${VMOVIE_KEYSTORE}"
-          ls -l "${VMOVIE_KEYSTORE}"
+
+          KEYSTORE_PATH="${RUNNER_TEMP}/keystore/release.jks"
+          mkdir -p "$(dirname "${KEYSTORE_PATH}")"
+          printf '%s' "${VMOVIE_KEYSTORE_BASE64}" | tr -d '\r\n' | base64 --decode > "${KEYSTORE_PATH}"
+          chmod 600 "${KEYSTORE_PATH}"
+          echo "VMOVIE_KEYSTORE=${KEYSTORE_PATH}" >> "${GITHUB_ENV}"
+          ls -l "${KEYSTORE_PATH}"
 
       - name: Unit tests, release APK and release AAB
         env:
