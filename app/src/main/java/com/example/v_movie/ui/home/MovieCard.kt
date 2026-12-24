@@ -78,6 +78,8 @@ fun MovieCard(
                 url = movie.posterUrl,
                 contentDescription = stringResource(R.string.poster_description, movie.title),
                 contentScale = ContentScale.Crop,
+                // Keep faces/title at the top of the poster when it is taller than the 2:3 frame.
+                alignment = Alignment.TopCenter,
                 modifier = Modifier.fillMaxSize(),
                 fallback = { PosterFallback(title = movie.title) },
             )

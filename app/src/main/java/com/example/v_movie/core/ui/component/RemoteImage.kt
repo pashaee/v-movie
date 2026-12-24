@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -32,6 +33,7 @@ fun RemoteImage(
     contentDescription: String?,
     modifier: Modifier = Modifier,
     contentScale: ContentScale = ContentScale.Crop,
+    alignment: Alignment = Alignment.Center,
     fallback: @Composable () -> Unit = {},
 ) {
     val context = LocalContext.current
@@ -57,6 +59,7 @@ fun RemoteImage(
         model = currentUrl,
         contentDescription = contentDescription,
         contentScale = contentScale,
+        alignment = alignment,
         onSuccess = { health.markHealthy(hostOf(currentUrl)) },
         onError = {
             health.markFailed(hostOf(currentUrl))

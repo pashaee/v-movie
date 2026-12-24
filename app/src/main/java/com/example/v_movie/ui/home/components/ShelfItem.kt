@@ -103,6 +103,8 @@ fun ShelfItem(
                 url = posterUrl,
                 contentDescription = stringResource(R.string.poster_description, title),
                 contentScale = ContentScale.Crop,
+                // Keep the top of the poster (faces) visible when a source poster is taller than 2:3.
+                alignment = Alignment.TopCenter,
                 modifier = Modifier.fillMaxSize(),
                 fallback = {
                     Text(
