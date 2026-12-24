@@ -107,12 +107,12 @@ fun VMovieNavHost(
                         navController.navigate(Routes.GENRES) { launchSingleTop = true }
                     },
                     onRefreshClick = {
-                        scope.launch {
-                            drawerState.close()
-                            refreshPending = true
-                            snackbarHostState.showSnackbar(refreshStarted)
-                            refreshController.requestRefresh()
-                        }
+                        // Start the refresh first: showSnackbar suspends until the snackbar is
+                        // dismissed, so awaiting it would delay the reload by the snackbar timeout.
+                        refreshPending = true
+                        refreshController.requestRefresh()
+                        scope.launch { drawerState.close() }
+                        scope.launch { snackbarHostState.showSnackbar(refreshStarted) }
                     },
                 )
             },

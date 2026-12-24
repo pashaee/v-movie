@@ -21,13 +21,16 @@ class M3uPlaylistProvider @Inject constructor(
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) : PlaylistProvider {
 
-    override suspend fun fetchChannels(playlistUrl: String): List<Channel> = withContext(ioDispatcher) {
-        val request = Request.Builder().url(playlistUrl).build()
-        client.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) {
-                throw IOException("Playlist HTTP ${response.code}")
+    override suspend fun fetchChannels(playlistUrl: String, maxChannels: Int): List<Channel> =
+        withContext(ioDispatcher) {
+            val request = Request.Builder().url(playlistUrl).build()
+            client.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) {
+                    throw IOException("Playlist HTTP ${response.code}")
+                }
+                response.body.byteStream().use { stream ->
+                    parser.parse(stream, maxChannels = maxChannels)
+                }
             }
-            response.body.byteStream().use { stream -> parser.parse(stream) }
         }
-    }
 }

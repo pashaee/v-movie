@@ -1,4 +1,4 @@
-﻿package com.example.v_movie.ui.genres
+package com.example.v_movie.ui.genres
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -81,7 +81,7 @@ fun GenreDetailScreen(
     // Drawer "Refresh" entry: reload the genre list and report completion to the root snackbar.
     val refreshCount by refreshController.requests.collectAsStateWithLifecycle()
     LaunchedEffect(refreshCount) {
-        if (refreshCount > 0) {
+        if (refreshController.consumePending() != null) {
             refreshRequested = true
             viewModel.onRetry()
         }

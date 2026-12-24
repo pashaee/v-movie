@@ -52,7 +52,12 @@ class TvRepositoryImpl @Inject constructor(
             return@withContext Result.success(ChannelList(channels = cached, fromCache = true))
         }
         try {
-            val remote = playlistProvider.fetchChannels(category.playlistUrl)
+            // The parser stops at the same cap the cache keeps, so the channel list never
+            // shrinks after a restart and an oversized playlist is never parsed in full.
+            val remote = playlistProvider.fetchChannels(
+                playlistUrl = category.playlistUrl,
+                maxChannels = limits.maxChannelsPerCategory,
+            )
             if (remote.isEmpty()) throw IOException("Playlist is empty")
             cacheChannels(category, remote, metaKey)
             Result.success(ChannelList(channels = remote, fromCache = false))

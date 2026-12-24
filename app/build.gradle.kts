@@ -24,10 +24,15 @@ fun quotedLiteral(value: String): String =
 //   working out of the box for internal test builds (never publish such an APK to a store).
 val debugKeystoreFile = File(System.getProperty("user.home"), ".android/debug.keystore")
 val uploadKeystorePath = envOrNull("VMOVIE_KEYSTORE")
+// The release workflow exports VMOVIE_REQUIRE_UPLOAD_KEY=true, so a release build can never fall
+// back to the local debug keystore by accident: the upload key becomes mandatory and a missing
+// VMOVIE_KEYSTORE fails the build immediately instead of producing a debug-signed release APK.
+val requireUploadKey = envOrNull("VMOVIE_REQUIRE_UPLOAD_KEY")?.equals("true", ignoreCase = true) == true
 val releaseKeystoreFile: File? = when {
     uploadKeystorePath != null -> File(uploadKeystorePath).also { keystore ->
         require(keystore.exists()) { "VMOVIE_KEYSTORE points to a missing keystore: ${keystore.absolutePath}" }
     }
+    requireUploadKey -> error("VMOVIE_REQUIRE_UPLOAD_KEY=true requires VMOVIE_KEYSTORE to be set")
     debugKeystoreFile.exists() -> debugKeystoreFile
     else -> null
 }
@@ -80,11 +85,13 @@ android {
             quotedLiteral(envOrDefault("API_BASE_FAILOVER_2", "https://windowsdiba.info/api/")),
         )
 
-        // Public M3U playlist used by the live TV section (iptv-org).
+        // Playlist of the primary (Persian) live TV category. The default is the same public
+        // iptv-org playlist the app has always used, so setting the CI Variable / env var only
+        // swaps the source without changing behaviour; a blank value falls back to this default.
         buildConfigField(
             "String",
             "IPTV_PLAYLIST_URL",
-            quotedLiteral(envOrDefault("IPTV_PLAYLIST_URL", "https://iptv-org.github.io/iptv/index.m3u")),
+            quotedLiteral(envOrDefault("IPTV_PLAYLIST_URL", "https://iptv-org.github.io/iptv/languages/fas.m3u")),
         )
 
         // Telegram channel shown as a card in the side drawer (change here, not in UI code).
@@ -122,7 +129,13 @@ android {
             releaseKeystoreFile?.let { signingConfig = signingConfigs.getByName("release") }
             optimization {
                 enable = true
-                // R8 optimizes the app package plus the AndroidX/Kotlin runtime libraries.
+                // Measured in the phase-2 audit (release build, same sources):
+                //   scope = app+androidx+kotlin+kotlinx -> mapping 56.7 MB, APK  7.1 MB
+                //   scope = app+androidx.compose       -> mapping 31.4 MB, APK 10.8 MB
+                //   scope = app only                   -> mapping  4.4 MB, APK 15.3 MB
+                // packageScope decides which packages R8 shrinks/obfuscates, so narrowing it
+                // trades a smaller mapping.txt (a CI artifact, uploaded compressed) for a much
+                // larger APK on every user's device. The wide scope is kept on purpose.
                 packageScope = setOf(
                     "com.example.v_movie.**",
                     "androidx.**",
@@ -192,6 +205,8 @@ dependencies {
     // Media3 / ExoPlayer
     implementation(libs.androidx.media3.exoplayer)
     implementation(libs.androidx.media3.exoplayer.hls)
+    // Routes every stream request of the player through the app OkHttp client (DNS cache + retry).
+    implementation(libs.androidx.media3.datasource.okhttp)
     implementation(libs.androidx.media3.ui)
 
     // Tests

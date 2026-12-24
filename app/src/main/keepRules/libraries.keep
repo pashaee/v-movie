@@ -1,28 +1,26 @@
 # Keep rules for third-party libraries used by v-movie.
-# (Libraries also ship their own consumer rules; these cover our own classes that are
-# looked up by name at runtime and silence harmless optional-dependency warnings.)
+#
+# The libraries ship their own R8 rules (Room, Hilt, OkHttp, Retrofit, kotlinx.serialization,
+# Media3, coroutines - see the configuration.txt of a release build), so only project-specific
+# hints are kept here. The previous blanket keeps (`com.example.v_movie.data.local.**`,
+# `dagger.hilt.**`, `javax.inject.**`, `GeneratedComponent`) were redundant and inflated the
+# mapping; the app classes are referenced directly by the generated code.
 
 # ---------------------------------------------------------------------------
-# Room (schema version 4: movies/catalog/media/seasons/library/channels cache)
+# Room (schema version 6: movies/catalog/media/seasons/library/channels cache)
+# androidx.room:room-runtime already keeps every RoomDatabase subclass (the generated
+# *Database_Impl is loaded by name, entities and DAOs are called directly).
 # ---------------------------------------------------------------------------
--keep class com.example.v_movie.data.local.** { *; }
--keep class * extends androidx.room.RoomDatabase { <init>(); }
 -dontwarn androidx.room.paging.**
 
 # ---------------------------------------------------------------------------
-# Hilt / Dagger (generated components + inject annotations)
+# Hilt / Dagger (its consumer rules keep @EntryPoint / @GeneratedEntryPoint classes)
 # ---------------------------------------------------------------------------
--keep class dagger.hilt.** { *; }
--keep class javax.inject.** { *; }
--keep class * extends dagger.hilt.internal.GeneratedComponent { *; }
--keep class * implements dagger.hilt.internal.GeneratedComponent { *; }
--keep,allowobfuscation,allowshrinking @interface dagger.hilt.android.HiltAndroidApp
--keep,allowobfuscation,allowshrinking @interface dagger.hilt.android.AndroidEntryPoint
--keep,allowobfuscation,allowshrinking @interface dagger.hilt.android.lifecycle.HiltViewModel
 -dontwarn dagger.hilt.**
+-dontwarn javax.inject.**
 
 # ---------------------------------------------------------------------------
-# OkHttp / Okio (also used for the IPTV M3U playlist client)
+# OkHttp / Okio (API client, M3U playlists, Coil images and the player streams)
 # ---------------------------------------------------------------------------
 -dontwarn okhttp3.**
 -dontwarn okio.**

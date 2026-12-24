@@ -47,6 +47,8 @@ class SearchViewModel @Inject constructor(
         val query = _uiState.value.query
         if (query.isBlank()) return
         searchJob?.cancel()
+        // Loading flag is set synchronously so the screen can reliably detect refresh completion.
+        _uiState.update { it.copy(isLoading = true, error = false) }
         searchJob = viewModelScope.launch { runSearch(query) }
     }
 

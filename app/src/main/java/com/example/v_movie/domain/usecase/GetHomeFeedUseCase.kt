@@ -47,13 +47,12 @@ class GetHomeFeedUseCase @Inject constructor(
 
         val genres = genresDeferred.await()
         val animationGenreId = findAnimationGenreId(genres)
-        val moviesPage0 = moviesPage0Deferred.await()
-        val seriesPage0 = seriesPage0Deferred.await()
-
+        // The animation row only needs the genre list, so its page is requested right away and
+        // overlaps with the two page-zero requests instead of waiting for them.
         val animationPageDeferred = async {
             if (animationGenreId == null) {
                 // Safe fallback: no animation genre found -> reuse the newest movies page.
-                moviesPage0
+                moviesPage0Deferred.await()
             } else {
                 repository.getCatalogPage(
                     CatalogQuery(
@@ -66,9 +65,17 @@ class GetHomeFeedUseCase @Inject constructor(
             }
         }
 
-        val yearMovies = collectYearCandidates(moviesPage0, CatalogType.MOVIE)
-        val yearSeries = collectYearCandidates(seriesPage0, CatalogType.SERIES)
+        val moviesPage0 = moviesPage0Deferred.await()
+        val seriesPage0 = seriesPage0Deferred.await()
+
+        // The two year scans never share a page (movies vs series), so they run together; the
+        // pages inside one scan stay sequential to keep the Room detail cache churn low.
+        val yearMoviesDeferred = async { collectYearCandidates(moviesPage0, CatalogType.MOVIE) }
+        val yearSeriesDeferred = async { collectYearCandidates(seriesPage0, CatalogType.SERIES) }
+
         val animationPage = animationPageDeferred.await()
+        val yearMovies = yearMoviesDeferred.await()
+        val yearSeries = yearSeriesDeferred.await()
 
         val latestMovies = moviesPage0.getOrNull()?.movies.orEmpty()
         val latestSeries = seriesPage0.getOrNull()?.movies.orEmpty()

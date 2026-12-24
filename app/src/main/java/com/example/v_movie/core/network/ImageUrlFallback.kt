@@ -10,12 +10,19 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
  */
 object ImageUrlFallback {
 
-    fun candidates(originalUrl: String?, apiHosts: List<String>): List<String> {
+    fun candidates(
+        originalUrl: String?,
+        apiHosts: List<String>,
+        health: HostHealth? = null,
+    ): List<String> {
         if (originalUrl.isNullOrBlank() || apiHosts.isEmpty()) return emptyList()
         val parsed = originalUrl.toHttpUrlOrNull() ?: return emptyList()
         if (parsed.host !in apiHosts) return emptyList()
 
-        return apiHosts
+        // Hosts that just failed (shared cooldown) are offered last, so a poster switches to the
+        // healthy server instead of waiting for a dead one first.
+        val ordered = health?.prioritize(apiHosts) ?: apiHosts
+        return ordered
             .filter { host -> host != parsed.host }
             .map { host -> parsed.newBuilder().host(host).build().toString() }
     }

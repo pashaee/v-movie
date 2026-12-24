@@ -9,6 +9,8 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.IOException
@@ -123,5 +125,45 @@ class MovieRepositoryImplTest {
             movieDao.saved(CacheKeyFactory.catalogKey(CatalogQuery(sort = MovieSort.IMDB)))
                 .map { it.id },
         )
+    }
+
+    @Test
+    fun `cached detail is served without searching`() = runTest {
+        api.moviesHandler = { _, _, _ -> listOf(movieDto(3)) }
+        repository.getCatalogPage(CatalogQuery())
+        api.searchCalls.clear()
+
+        val detail = repository.getMediaDetail(3, CatalogType.MOVIE)
+
+        assertEquals(3, detail?.id)
+        assertTrue(api.searchCalls.isEmpty())
+    }
+
+    @Test
+    fun `detail missing from the detail cache is recovered through the list cache and search`() =
+        runTest {
+            api.moviesHandler = { _, _, _ -> listOf(movieDto(7)) }
+            repository.getCatalogPage(CatalogQuery())
+            // Emulate the LRU prune of the detail cache while the list row is still present.
+            mediaDao.media.clear()
+            api.searchHandler = { query ->
+                if (query == "Movie 7") listOf(movieDto(7)) else emptyList()
+            }
+
+            val detail = repository.getMediaDetail(7, CatalogType.MOVIE)
+
+            assertNotNull(detail)
+            assertEquals(7, detail?.id)
+            assertEquals("http://stream/7", detail?.playableSources?.firstOrNull()?.url)
+            assertEquals(listOf("Movie 7"), api.searchCalls)
+            assertTrue(mediaDao.media.containsKey("movie_7"))
+        }
+
+    @Test
+    fun `detail of an item that is neither cached nor searchable stays null`() = runTest {
+        api.searchHandler = { listOf(movieDto(99)) }
+
+        assertNull(repository.getMediaDetail(99, CatalogType.MOVIE))
+        assertTrue(api.searchCalls.isEmpty())
     }
 }

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!--
+        Cleartext policy, stated explicitly instead of a blanket `usesCleartextTraffic` flag.
+
+        Live TV playlists published by iptv-org still list plain http:// stream URLs, so cleartext
+        has to stay allowed for arbitrary third-party CDN/stream hosts. It is switched off for the
+        hosts that are known to the app (API servers, playlist sources, Telegram) so a misconfigured
+        or downgraded URL can never reach them over http. The app stores no credentials
+        (AuthRepository is a disabled stub), so no user data is ever sent in clear text.
+    -->
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+
+    <!-- BuildConfig.API_BASE_PRIMARY / API_BASE_FAILOVER_1 / API_BASE_FAILOVER_2 -->
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="true">server-hi-speed-iran.info</domain>
+        <domain includeSubdomains="true">hostinnegar.com</domain>
+        <domain includeSubdomains="true">windowsdiba.info</domain>
+    </domain-config>
+
+    <!-- Playlist sources of the TV tab and the side drawer link -->
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="true">iptv-org.github.io</domain>
+        <domain includeSubdomains="true">raw.githubusercontent.com</domain>
+        <domain includeSubdomains="true">t.me</domain>
+    </domain-config>
+</network-security-config>

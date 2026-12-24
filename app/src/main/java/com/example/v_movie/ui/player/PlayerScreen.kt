@@ -24,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -42,7 +43,9 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 import com.example.v_movie.R
+import com.example.v_movie.core.di.AppNetworkEntryPoint
 import com.example.v_movie.player.PlayerFactory
+import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 
@@ -73,8 +76,16 @@ fun PlayerScreen(
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val url = viewModel.url
-    val player = remember(url, viewModel.isLive) {
-        PlayerFactory.create(context, url, viewModel.isLive)
+    // Playback goes through the app stream client: in-app DNS cache (1.1.1.1 -> 8.8.8.8 ->
+    // system) plus one light GET retry, and never the API failover interceptor.
+    val streamClient = remember(context) {
+        EntryPointAccessors.fromApplication(
+            context.applicationContext,
+            AppNetworkEntryPoint::class.java,
+        ).streamHttpClient()
+    }
+    val player = remember(url, viewModel.isLive, streamClient) {
+        PlayerFactory.create(context, url, viewModel.isLive, streamClient)
     }
     var hasError by remember(player) { mutableStateOf(false) }
     var availableTracks by remember(player) { mutableStateOf(player.currentTracks) }
@@ -82,6 +93,9 @@ fun PlayerScreen(
     // Control overlay state (mirrors the Media3 controller visibility) and the settings panel.
     var controlsVisible by remember(player) { mutableStateOf(false) }
     var settingsOpen by remember(player) { mutableStateOf(false) }
+
+    // Remembers whether the user was watching when the app went to the background.
+    val resumeTracker = remember(player) { PlaybackResumeTracker() }
 
     // Landscape lock while in the player (movies, series and live TV).
     LockLandscapeEffect()
@@ -172,9 +186,17 @@ fun PlayerScreen(
     DisposableEffect(lifecycleOwner, player) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
-                Lifecycle.Event.ON_RESUME -> if (!url.isNullOrBlank()) player.play()
+                Lifecycle.Event.ON_RESUME -> {
+                    // Only resume a playback the user did not pause explicitly before leaving.
+                    if (!url.isNullOrBlank() && resumeTracker.onForegrounded()) player.play()
+                }
 
                 Lifecycle.Event.ON_PAUSE, Lifecycle.Event.ON_STOP -> {
+                    // Record the user's intent before the lifecycle pauses the player.
+                    resumeTracker.onBackgrounded(
+                        playWhenReady = player.playWhenReady &&
+                            player.playbackState != Player.STATE_ENDED,
+                    )
                     player.pause()
                     saveProgress(viewModel, player)
                 }
@@ -234,7 +256,13 @@ fun PlayerScreen(
                 .padding(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(onClick = onHome) {
+            // Focusable only while the Media3 controller is on screen, so a D-Pad centre press
+            // can never leave the player by accident while the controls are hidden. Touch taps
+            // keep working at any time.
+            IconButton(
+                onClick = onHome,
+                modifier = Modifier.focusProperties { canFocus = controlsVisible || settingsOpen },
+            ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_home),
                     contentDescription = stringResource(R.string.action_home),

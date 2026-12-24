@@ -14,6 +14,13 @@ interface CachedMovieDao {
     @Query("SELECT * FROM cached_movies WHERE cacheKey = :cacheKey ORDER BY position ASC")
     suspend fun getByKey(cacheKey: String): List<CachedMovieEntity>
 
+    /**
+     * First cached list row of a media id (from any page). Used to recover the title of an item
+     * whose detail entry is missing from `cached_media` (pruned or never seen).
+     */
+    @Query("SELECT * FROM cached_movies WHERE id = :id AND type = :type LIMIT 1")
+    suspend fun findFirstById(id: Int, type: String): CachedMovieEntity?
+
     @Query("DELETE FROM cached_movies WHERE cacheKey = :cacheKey")
     suspend fun deleteByKey(cacheKey: String)
 

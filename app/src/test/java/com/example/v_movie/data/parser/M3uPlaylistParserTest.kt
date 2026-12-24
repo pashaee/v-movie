@@ -151,6 +151,18 @@ class M3uPlaylistParserTest {
     }
 
     @Test
+    fun `cache sized channel cap stops parsing early`() {
+        val playlist = (1..50).joinToString("\n") { index ->
+            "#EXTINF:-1,Channel $index\nhttp://stream.example/$index.m3u8"
+        }
+
+        val channels = parse(playlist, maxChannels = 7)
+
+        assertEquals(7, channels.size)
+        assertEquals("Channel 7", channels.last().name)
+    }
+
+    @Test
     fun `max lines limit stops parsing`() {
         val playlist = """
             #EXTM3U

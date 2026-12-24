@@ -78,6 +78,16 @@ class CachedDns(
         memory[host]?.takeIf { entry -> entry.isFresh(current) }
     }
 
+    /**
+     * Drops every in-memory entry. The application calls it when the active network changes:
+     * addresses resolved on Wi-Fi are often unreachable on mobile data (and the other way
+     * around), so the next lookup resolves again. The disk cache is kept, so a failing resolver
+     * still has its TTL/stale fallback.
+     */
+    fun clear() {
+        synchronized(lock) { memory.clear() }
+    }
+
     private fun staleEntry(host: String, persisted: DnsCacheEntry?, current: Long): DnsCacheEntry? {
         val fromMemory = synchronized(lock) {
             memory[host]?.takeIf { entry -> entry.isStaleUsable(current, maxStaleMs) }

@@ -14,3 +14,15 @@ annotation class IoDispatcher
 @Retention(AnnotationRetention.BINARY)
 annotation class PlaylistHttpClient
 
+/**
+ * OkHttp client of media playback (VOD, HLS and live IPTV). Media3 uses it through
+ * `PlayerFactory.createMediaSourceFactory`, so every stream request resolves through the same
+ * in-app DNS cache (`CachedDns`: 1.1.1.1 -> 8.8.8.8 -> system) as the rest of the app.
+ *
+ * It never carries the API failover interceptor: rewriting scheme/host/port of a media URL to
+ * an API server would break the stream.
+ */
+@Qualifier
+@Retention(AnnotationRetention.BINARY)
+annotation class StreamHttpClient
+

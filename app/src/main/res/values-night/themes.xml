@@ -1,5 +1,10 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Dark variant of the shared base theme (splash items come from values-v31 on API 31+). -->
+    <!--
+        Dark variant of the shared base theme. LocaleHelper forces the night uiMode on every
+        device, so this file is the one that is always applied; the Android 12+ splash attributes
+        live in values-night-v31 (the version qualifier alone loses against night, see the
+        comment there).
+    -->
     <style name="Theme.Vmovie.Base" parent="Theme.MaterialComponents.DayNight.NoActionBar">
         <!-- Primary brand color. -->
         <item name="colorPrimary">@color/purple_200</item>
@@ -11,6 +16,8 @@
         <item name="colorOnSecondary">@color/black</item>
         <!-- Status bar color. -->
         <item name="android:statusBarColor">?attr/colorPrimaryVariant</item>
+        <!-- Dark window background prevents a white flash before the Compose splash. -->
+        <item name="android:windowBackground">@color/splash_background</item>
         <!-- Customize your theme here. -->
     </style>
 

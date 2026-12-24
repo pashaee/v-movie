@@ -60,4 +60,24 @@ class ImageUrlFallbackTest {
             ImageUrlFallback.candidates("https://primary.example/a.jpg", emptyList()).isEmpty(),
         )
     }
+
+    @Test
+    fun `hosts in cooldown are offered after the healthy ones`() {
+        val health = HostHealth(now = { 1_000L }, cooldownMs = 60_000L)
+        health.markFailed("backup1.example")
+
+        val candidates = ImageUrlFallback.candidates(
+            "https://primary.example/uploads/poster.jpg",
+            hosts,
+            health,
+        )
+
+        assertEquals(
+            listOf(
+                "https://backup2.example/uploads/poster.jpg",
+                "https://backup1.example/uploads/poster.jpg",
+            ),
+            candidates,
+        )
+    }
 }

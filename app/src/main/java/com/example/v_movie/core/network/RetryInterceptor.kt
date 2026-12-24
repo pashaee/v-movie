@@ -10,7 +10,7 @@ import java.io.IOException
  * Requests are never retried when the call was cancelled or the method is not idempotent.
  */
 class RetryInterceptor(
-    private val policy: RetryPolicy = RetryPolicy(),
+    internal val policy: RetryPolicy = RetryPolicy(),
     private val sleeper: (Long) -> Unit = { millis -> Thread.sleep(millis) },
 ) : Interceptor {
 

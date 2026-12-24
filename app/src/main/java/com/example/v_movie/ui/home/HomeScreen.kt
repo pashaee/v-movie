@@ -68,7 +68,7 @@ fun HomeScreen(
     // Drawer "Refresh" entry: reload the feed and confirm completion to the root snackbar.
     val refreshCount by refreshController.requests.collectAsStateWithLifecycle()
     LaunchedEffect(refreshCount) {
-        if (refreshCount > 0) {
+        if (refreshController.consumePending() != null) {
             refreshRequested = true
             viewModel.refresh()
         }

@@ -175,4 +175,18 @@ class DnsCacheTest {
         )
         assertEquals(listOf(firstAddress), restarted.lookup("example.com"))
     }
+
+    @Test
+    fun `clear drops the memory entries so the next lookup resolves again`() {
+        var upstreamCalls = 0
+        val dns = CachedDns(upstream = Dns { upstreamCalls++; listOf(firstAddress) })
+
+        assertEquals(listOf(firstAddress), dns.lookup("example.com"))
+        assertEquals(1, upstreamCalls)
+
+        dns.clear()
+
+        assertEquals(listOf(firstAddress), dns.lookup("example.com"))
+        assertEquals(2, upstreamCalls)
+    }
 }

@@ -1,4 +1,4 @@
-﻿package com.example.v_movie.ui.player
+package com.example.v_movie.ui.player
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable

@@ -8,6 +8,9 @@ import androidx.room.RoomDatabase
  * Version 4 adds the live TV channel cache.
  * Version 5 adds the country names to the media cache and partitions the channel cache per
  * TV category (the category id is part of the primary key).
+ * Version 6 adds the indexes of the growing cache tables (`cached_movies`, `cached_media`,
+ * `cached_channels`); the library tables are untouched, so favorites and watch progress survive
+ * the upgrade.
  * Migrations are provided explicitly in [DatabaseMigrations].
  */
 @Database(
@@ -22,7 +25,7 @@ import androidx.room.RoomDatabase
         WatchProgressEntity::class,
         CachedChannelEntity::class,
     ],
-    version = 5,
+    version = 6,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {

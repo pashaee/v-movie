@@ -1,4 +1,4 @@
-﻿package com.example.v_movie.ui.genres
+package com.example.v_movie.ui.genres
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background

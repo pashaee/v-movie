@@ -7,8 +7,10 @@ import com.example.v_movie.core.network.CachedDns
 import com.example.v_movie.core.network.CustomDns
 import com.example.v_movie.core.network.DnsDiskStore
 import com.example.v_movie.core.network.FailoverInterceptor
+import com.example.v_movie.core.network.HostHealth
 import com.example.v_movie.core.network.RetryInterceptor
 import com.example.v_movie.core.network.RetryPolicy
+import com.example.v_movie.core.network.StreamHttpClients
 import com.example.v_movie.data.remote.ApiService
 import dagger.Module
 import dagger.Provides
@@ -62,15 +64,29 @@ object NetworkModule {
 
     /**
      * Direct resolvers (1.1.1.1 -> 8.8.8.8 -> system) wrapped into the in-app DNS cache
-     * (memory + disk, TTL, stale fallback). Everything (API, M3U playlists, channel logos)
-     * resolves through this single instance.
+     * (memory + disk, TTL, stale fallback). Everything (API, M3U playlists, channel logos and
+     * the player streams) resolves through this single instance; it is exposed as the concrete
+     * [CachedDns] too, so the application can flush the memory layer when the network changes.
      */
     @Provides
     @Singleton
-    fun provideDns(@ApplicationContext context: Context): Dns = CachedDns(
+    fun provideCachedDns(@ApplicationContext context: Context): CachedDns = CachedDns(
         upstream = CustomDns.default(),
         disk = DnsDiskStore(File(context.cacheDir, DNS_CACHE_FILE)),
     )
+
+    @Provides
+    @Singleton
+    fun provideDns(cachedDns: CachedDns): Dns = cachedDns
+
+    /**
+     * Host health/cooldown shared by the image fallback chain: a host that just failed is
+     * skipped (offered last) by every poster and logo until its cooldown expires, instead of
+     * being retried once per image. It is deliberately not the API failover interceptor.
+     */
+    @Provides
+    @Singleton
+    fun provideHostHealth(): HostHealth = HostHealth()
 
     @Provides
     @Singleton
@@ -113,6 +129,17 @@ object NetworkModule {
             ),
         )
         .build()
+
+    /**
+     * Client of the video player (VOD, HLS and live IPTV). Media3 uses it through
+     * `PlayerFactory.createMediaSourceFactory`, so playback resolves through the same [CachedDns]
+     * as the API, the M3U playlists and the Coil images; it carries no API failover (see
+     * [StreamHttpClients]).
+     */
+    @Provides
+    @Singleton
+    @StreamHttpClient
+    fun provideStreamHttpClient(dns: Dns): OkHttpClient = StreamHttpClients.create(dns)
 
     @Provides
     @Singleton

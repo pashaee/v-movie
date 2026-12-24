@@ -52,8 +52,36 @@ class TvCategoryTest {
                 "https://iptv-org.github.io/iptv/categories/documentary.m3u",
         )
 
-        expected.forEach { (category, url) -> assertEquals(url, category.playlistUrl) }
+        expected.forEach { (category, url) -> assertEquals(url, category.defaultPlaylistUrl) }
         assertEquals(9, expected.values.toSet().size)
+        assertEquals(TvCategory.PERSIAN_DEFAULT_URL, TvCategory.PERSIAN.defaultPlaylistUrl)
+    }
+
+    @Test
+    fun `configured iptv playlist url overrides only the primary category`() {
+        val configured = "https://self-hosted.example/iptv/fas.m3u"
+
+        assertEquals(TvCategory.PERSIAN, TvCategory.OVERRIDABLE)
+        assertEquals(configured, TvCategory.playlistUrlFor(TvCategory.PERSIAN, configured))
+        TvCategory.entries.filterNot { it == TvCategory.PERSIAN }.forEach { category ->
+            assertEquals(
+                category.defaultPlaylistUrl,
+                TvCategory.playlistUrlFor(category, configured),
+            )
+            assertEquals(category.defaultPlaylistUrl, category.playlistUrl)
+        }
+    }
+
+    @Test
+    fun `blank configured playlist url falls back to the built-in persian playlist`() {
+        assertEquals(
+            TvCategory.PERSIAN_DEFAULT_URL,
+            TvCategory.playlistUrlFor(TvCategory.PERSIAN, ""),
+        )
+        assertEquals(
+            TvCategory.PERSIAN_DEFAULT_URL,
+            TvCategory.playlistUrlFor(TvCategory.PERSIAN, "   "),
+        )
     }
 
     @Test

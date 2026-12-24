@@ -75,7 +75,7 @@ class CacheRetentionTest {
     }
 
     @Test
-    fun `tv category cache is capped at the low ram channel limit`() = runTest {
+    fun `tv category caps the parsed playlist at the low ram channel limit`() = runTest {
         val playlist = FakePlaylistProvider()
         val channelDao = FakeCachedChannelDao()
         val tvRepository = TvRepositoryImpl(
@@ -91,7 +91,10 @@ class CacheRetentionTest {
 
         val result = tvRepository.getChannels(TvCategory.DOCUMENTARY).getOrThrow()
 
-        assertEquals(10, result.channels.size)
+        // The screen shows exactly the list that fits into the cache, so a restart never shrinks it.
+        assertEquals(3, result.channels.size)
+        assertEquals(listOf("Channel 1", "Channel 2", "Channel 3"), result.channels.map { it.name })
+        assertEquals(listOf(3), playlist.requestedLimits)
         val cached = channelDao.stored(TvCategory.DOCUMENTARY.id)
         assertEquals(3, cached.size)
         assertEquals(listOf("Channel 1", "Channel 2", "Channel 3"), cached.map { it.name })

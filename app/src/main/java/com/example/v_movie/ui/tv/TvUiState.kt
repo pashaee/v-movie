@@ -4,8 +4,9 @@ import com.example.v_movie.domain.model.Channel
 import com.example.v_movie.domain.model.TvCategory
 
 /**
- * State of the TV tab. [selectedCategory] == null shows the eight category cards; once a
- * card is chosen the channel list of that category (cache, filter and search) is shown.
+ * State of the TV tab. [selectedCategory] == null shows the nine category cards of
+ * [TvCategory]; once a card is chosen the channel list of that category (cache, filter and
+ * search) is shown.
  */
 data class TvUiState(
     val categories: List<TvCategory> = TvCategory.ordered,

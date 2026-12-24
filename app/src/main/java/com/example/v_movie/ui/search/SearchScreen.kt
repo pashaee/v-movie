@@ -23,6 +23,9 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -53,12 +56,25 @@ fun SearchScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val cellSize = cellSizeFor(rememberDeviceType())
+    var refreshRequested by remember { mutableStateOf(false) }
 
-    // Drawer "Refresh" entry re-runs the current search (if any).
+    // Drawer "Refresh" entry re-runs the current search (if any) and reports completion once the
+    // search really finished, so the root snackbar never confirms a search that did not run.
     val refreshCount by refreshController.requests.collectAsStateWithLifecycle()
     LaunchedEffect(refreshCount) {
-        if (refreshCount > 0) {
-            viewModel.onRetry()
+        if (refreshController.consumePending() != null) {
+            if (state.query.isBlank()) {
+                // Nothing to reload (no query typed yet): finish the drawer refresh right away.
+                refreshController.notifyRefreshCompleted()
+            } else {
+                refreshRequested = true
+                viewModel.onRetry()
+            }
+        }
+    }
+    LaunchedEffect(state.isLoading, refreshRequested) {
+        if (refreshRequested && !state.isLoading) {
+            refreshRequested = false
             refreshController.notifyRefreshCompleted()
         }
     }

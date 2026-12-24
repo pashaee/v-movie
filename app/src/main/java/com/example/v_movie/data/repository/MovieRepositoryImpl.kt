@@ -76,11 +76,30 @@ class MovieRepositoryImpl @Inject constructor(
             }.getOrDefault(emptyList())
         }
 
+    /**
+     * Detail of an item. The API exposes no single-item endpoint, so the entry is normally read
+     * from the detail cache. When it was pruned (or never seen) the item is recovered through the
+     * title still present in the list cache and the search endpoint, so a favorite or a
+     * continue-watching entry never dead-ends on "not found".
+     */
     override suspend fun getMediaDetail(id: Int, type: CatalogType): MediaDetail? =
         withContext(ioDispatcher) {
-            runCatching {
-                cachedMediaDao.getByKey(FavoriteMedia.mediaKey(type, id))?.toDomain()
-            }.getOrNull()
+            val mediaKey = FavoriteMedia.mediaKey(type, id)
+            runCatching { cachedMediaDao.getByKey(mediaKey)?.toDomain() }.getOrNull()
+                ?.let { cached -> return@withContext cached }
+
+            val title = runCatching { cachedMovieDao.findFirstById(id, type.apiValue)?.title }
+                .getOrNull()
+                ?.takeIf { it.isNotBlank() }
+                ?: return@withContext null
+
+            val results = runCatching { api.search(title).posters }.getOrNull().orEmpty()
+            val match = results.firstOrNull { dto ->
+                dto.id == id && CatalogType.fromApi(dto.type) == type
+            } ?: results.firstOrNull { dto -> dto.id == id } ?: return@withContext null
+            val detail = match.toDetail()
+            cacheDetails(listOf(detail))
+            detail
         }
 
     override suspend fun getGenres(forceRefresh: Boolean): Result<List<Genre>> = cachedList(

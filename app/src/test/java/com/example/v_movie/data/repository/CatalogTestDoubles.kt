@@ -129,6 +129,9 @@ internal class FakeCachedMovieDao : CachedMovieDao {
     override suspend fun getByKey(cacheKey: String): List<CachedMovieEntity> =
         pages[cacheKey].orEmpty().sortedBy { it.position }
 
+    override suspend fun findFirstById(id: Int, type: String): CachedMovieEntity? =
+        pages.values.flatten().firstOrNull { movie -> movie.id == id && movie.type == type }
+
     override suspend fun deleteByKey(cacheKey: String) {
         pages.remove(cacheKey)
     }
@@ -270,12 +273,15 @@ internal class FakePlaylistProvider : PlaylistProvider {
 
     var calls = 0
     val requestedUrls = mutableListOf<String>()
+    val requestedLimits = mutableListOf<Int>()
     var handler: (String) -> List<Channel> = { emptyList() }
 
-    override suspend fun fetchChannels(playlistUrl: String): List<Channel> {
+    override suspend fun fetchChannels(playlistUrl: String, maxChannels: Int): List<Channel> {
         calls++
         requestedUrls += playlistUrl
-        return handler(playlistUrl)
+        requestedLimits += maxChannels
+        // Emulates the streaming parser, which stops reading once maxChannels are collected.
+        return handler(playlistUrl).take(maxChannels)
     }
 }
 

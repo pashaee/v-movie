@@ -1,4 +1,4 @@
-﻿package com.example.v_movie.ui.tv
+package com.example.v_movie.ui.tv
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.focusGroup
@@ -68,7 +68,7 @@ fun TvScreen(
     // Drawer "Refresh" entry: reload the channel list of the open category.
     val refreshCount by refreshController.requests.collectAsStateWithLifecycle()
     LaunchedEffect(refreshCount) {
-        if (refreshCount > 0) {
+        if (refreshController.consumePending() != null) {
             refreshRequested = true
             viewModel.onRefresh()
         }

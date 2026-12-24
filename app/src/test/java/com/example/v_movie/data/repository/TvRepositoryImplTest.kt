@@ -1,5 +1,6 @@
 package com.example.v_movie.data.repository
 
+import com.example.v_movie.core.cache.cacheLimits
 import com.example.v_movie.data.local.CacheKeyFactory
 import com.example.v_movie.data.remote.dto.SearchChannelDto
 import com.example.v_movie.domain.model.TvCategory
@@ -216,6 +217,40 @@ class TvRepositoryImplTest {
 
         assertTrue(repository.searchChannels("news").isFailure)
     }
+
+    @Test
+    fun `playlist parsing is capped by the cache channel limit so a restart keeps the same list`() =
+        runTest {
+            val limits = cacheLimits(lowRam = true)
+            val cappedPlaylist = FakePlaylistProvider()
+            val cappedChannelDao = FakeCachedChannelDao()
+            val cappedRepository = TvRepositoryImpl(
+                api = api,
+                playlistProvider = cappedPlaylist,
+                cachedChannelDao = cappedChannelDao,
+                cachedCatalogDao = catalogDao,
+                ioDispatcher = UnconfinedTestDispatcher(),
+                timeSource = time,
+                limits = limits,
+            )
+            val playlistSize = limits.maxChannelsPerCategory + 5
+            cappedPlaylist.handler = { range ->
+                (1..playlistSize).map { index -> channel("Channel $index") }
+            }
+
+            val downloaded = cappedRepository.getChannels(TvCategory.NEWS).getOrThrow()
+            val afterRestart = cappedRepository.getChannels(TvCategory.NEWS).getOrThrow()
+
+            assertEquals(listOf(limits.maxChannelsPerCategory), cappedPlaylist.requestedLimits)
+            assertEquals(limits.maxChannelsPerCategory, downloaded.channels.size)
+            assertTrue(!downloaded.fromCache)
+            assertTrue(afterRestart.fromCache)
+            assertEquals(downloaded.channels.map { it.name }, afterRestart.channels.map { it.name })
+            assertEquals(
+                limits.maxChannelsPerCategory,
+                cappedChannelDao.stored(TvCategory.NEWS.id).size,
+            )
+        }
 
     private companion object {
         const val STALE_MS = 25 * 60 * 60 * 1000L

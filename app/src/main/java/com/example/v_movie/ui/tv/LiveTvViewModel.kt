@@ -1,4 +1,4 @@
-﻿package com.example.v_movie.ui.tv
+package com.example.v_movie.ui.tv
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope

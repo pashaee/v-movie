@@ -77,3 +77,33 @@ val MIGRATION_4_5: Migration = object : Migration(4, 5) {
         )
     }
 }
+
+/**
+ * Version 6 indexes the cache tables that grow with usage:
+ * - `cached_movies(cacheKey, position)` serves the page read and the page pruning,
+ * - `cached_movies(id, type)` serves the title look-up that recovers a missing detail entry,
+ * - `cached_media(updatedAt)` serves the LRU pruning of the detail cache,
+ * - `cached_channels(category, position)` serves the ordered channel list of a category.
+ * Only indexes are added, so `favorites` and `watch_progress` stay exactly as they are.
+ * Index names follow Room's `index_<table>_<columns>` convention (see schemas/…/6.json).
+ */
+val MIGRATION_5_6: Migration = object : Migration(5, 6) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_cached_movies_cacheKey_position` " +
+                "ON `cached_movies` (`cacheKey`, `position`)",
+        )
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_cached_movies_id_type` " +
+                "ON `cached_movies` (`id`, `type`)",
+        )
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_cached_media_updatedAt` " +
+                "ON `cached_media` (`updatedAt`)",
+        )
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_cached_channels_category_position` " +
+                "ON `cached_channels` (`category`, `position`)",
+        )
+    }
+}
