@@ -4,6 +4,7 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
+    alias(libs.plugins.google.services)
 }
 
 // Build configuration is driven by the environment so CI (GitHub Actions) can inject
@@ -208,6 +209,10 @@ dependencies {
     // Routes every stream request of the player through the app OkHttp client (DNS cache + retry).
     implementation(libs.androidx.media3.datasource.okhttp)
     implementation(libs.androidx.media3.ui)
+
+    // Firebase Analytics (reads app/google-services.json; package_name must match applicationId)
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.analytics)
 
     // Tests
     testImplementation(libs.junit)
