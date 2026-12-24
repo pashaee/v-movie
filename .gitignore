@@ -10,6 +10,10 @@ build/
 *.apk
 *.aab
 
+# --- Firebase ---------------------------------------------------------------------
+# Contains the project API key; CI recreates it from the GOOGLE_SERVICES_JSON_B64 secret.
+/app/google-services.json
+
 # --- Local machine configuration ---------------------------------------------------
 local.properties
 .DS_Store

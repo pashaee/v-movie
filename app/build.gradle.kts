@@ -20,7 +20,8 @@ fun quotedLiteral(value: String): String =
 
 // Release signing: no private key is committed to the repository.
 // - CI / local machines can export VMOVIE_KEYSTORE (path), VMOVIE_KEYSTORE_PASSWORD,
-//   VMOVIE_KEY_ALIAS and VMOVIE_KEY_PASSWORD to sign with a real upload key.
+//   VMOVIE_KEY_ALIAS (defaults to "vmovie" when an upload key is set) and VMOVIE_KEY_PASSWORD
+//   to sign with a real upload key.
 // - Otherwise the local Android debug keystore is used, which keeps `assembleRelease`
 //   working out of the box for internal test builds (never publish such an APK to a store).
 val debugKeystoreFile = File(System.getProperty("user.home"), ".android/debug.keystore")
@@ -41,11 +42,11 @@ val usingUploadKey = uploadKeystorePath != null
 val releaseStorePassword = envOrNull("VMOVIE_KEYSTORE_PASSWORD")
     ?: if (usingUploadKey) error("VMOVIE_KEYSTORE_PASSWORD is required when VMOVIE_KEYSTORE is set") else "android"
 val releaseKeyAlias = envOrNull("VMOVIE_KEY_ALIAS")
-    ?: if (usingUploadKey) error("VMOVIE_KEY_ALIAS is required when VMOVIE_KEYSTORE is set") else "androiddebugkey"
+    ?: if (usingUploadKey) "vmovie" else "androiddebugkey"
 val releaseKeyPassword = envOrNull("VMOVIE_KEY_PASSWORD")
     ?: if (usingUploadKey) error("VMOVIE_KEY_PASSWORD is required when VMOVIE_KEYSTORE is set") else "android"
 
-val appVersionName = envOrDefault("VMOVIE_VERSION_NAME", "1.0")
+val appVersionName = envOrDefault("VMOVIE_VERSION_NAME", "1.0.0")
 val appVersionCode = envOrNull("VMOVIE_VERSION_CODE")?.toIntOrNull() ?: 1
 
 android {

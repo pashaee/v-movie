@@ -18,9 +18,14 @@ jobs:
     name: Test, build and publish v-movie
     runs-on: ubuntu-latest
     env:
+      # Firebase config (GitHub Secret, base64 of app/google-services.json). The file itself is
+      # git-ignored and is recreated + validated in a step below, then deleted again with `if: always()`.
+      GOOGLE_SERVICES_JSON_B64: ${{ secrets.GOOGLE_SERVICES_JSON_B64 }}
       # Signing credentials (GitHub Secrets). They stay empty when the secrets are not
       # configured; the "Detect signing mode" step below decides what happens then.
-      VMOVIE_KEYSTORE_PASSWORD: ${{ secrets.VMOVIE_KEYSTORE_PASSWORD }}
+      # The legacy *_BASE64 / VMOVIE_KEYSTORE_PASSWORD names are accepted as fallbacks.
+      VMOVIE_KEYSTORE_B64: ${{ secrets.VMOVIE_KEYSTORE_B64 || secrets.VMOVIE_KEYSTORE_BASE64 }}
+      VMOVIE_STORE_PASSWORD: ${{ secrets.VMOVIE_STORE_PASSWORD || secrets.VMOVIE_KEYSTORE_PASSWORD }}
       VMOVIE_KEY_ALIAS: ${{ secrets.VMOVIE_KEY_ALIAS }}
       VMOVIE_KEY_PASSWORD: ${{ secrets.VMOVIE_KEY_PASSWORD }}
       # BuildConfig overrides (GitHub Variables). Empty values fall back to the defaults
@@ -38,6 +43,31 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Recreate and validate google-services.json from secret
+        env:
+          GOOGLE_SERVICES_JSON_B64: ${{ secrets.GOOGLE_SERVICES_JSON_B64 }}
+        run: |
+          set -euo pipefail
+          if [ -z "${GOOGLE_SERVICES_JSON_B64:-}" ]; then
+            echo "::error::GitHub secret GOOGLE_SERVICES_JSON_B64 is not configured"
+            exit 1
+          fi
+          printf '%s' "${GOOGLE_SERVICES_JSON_B64}" | tr -d '\r\n' | base64 -d > app/google-services.json
+          chmod 600 app/google-services.json
+          python3 -m json.tool app/google-services.json > /dev/null
+          python3 -c '
+          import json, sys
+          with open("app/google-services.json", encoding="utf-8") as handle:
+              data = json.load(handle)
+          packages = [
+              client.get("client_info", {}).get("android_client_info", {}).get("package_name")
+              for client in data.get("client", [])
+          ]
+          print("google-services.json package_name:", packages)
+          if "com.example.v_movie" not in packages:
+              sys.exit("ERROR: google-services.json package_name does not match applicationId com.example.v_movie")
+          '
 
       # gradle/gradle-daemon-jvm.properties pins toolchainVersion=25, so the CI JDK is the very
       # JVM the Gradle daemon runs on: no JDK is downloaded during the build (the Gradle client
@@ -85,12 +115,12 @@ jobs:
       # build can never silently fall back to the debug keystore.
       - name: Detect signing mode
         id: signing
-        env:
-          VMOVIE_KEYSTORE_BASE64: ${{ secrets.VMOVIE_KEYSTORE_BASE64 }}
         run: |
           set -euo pipefail
+          alias="${VMOVIE_KEY_ALIAS:-vmovie}"
+          echo "VMOVIE_KEY_ALIAS=${alias}" >> "${GITHUB_ENV}"
           missing=0
-          for name in VMOVIE_KEYSTORE_BASE64 VMOVIE_KEYSTORE_PASSWORD VMOVIE_KEY_ALIAS VMOVIE_KEY_PASSWORD; do
+          for name in VMOVIE_KEYSTORE_B64 VMOVIE_STORE_PASSWORD VMOVIE_KEY_PASSWORD; do
             if [ -z "${!name:-}" ]; then
               echo "::warning::GitHub secret ${name} is not configured"
               missing=1
@@ -98,11 +128,11 @@ jobs:
           done
           if [ "${missing}" -eq 0 ]; then
             echo "mode=release" >> "${GITHUB_OUTPUT}"
-            echo "All signing secrets are present: the APK/AAB will be signed with the upload key."
+            echo "All signing secrets are present: the APK/AAB will be signed with the upload key (alias: ${alias})."
             exit 0
           fi
           if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
-            echo "::error::A tagged release must be signed. Configure the VMOVIE_KEYSTORE_BASE64, VMOVIE_KEYSTORE_PASSWORD, VMOVIE_KEY_ALIAS and VMOVIE_KEY_PASSWORD secrets."
+            echo "::error::A tagged release must be signed. Configure the VMOVIE_KEYSTORE_B64, VMOVIE_STORE_PASSWORD and VMOVIE_KEY_PASSWORD secrets (VMOVIE_KEY_ALIAS defaults to 'vmovie')."
             exit 1
           fi
           echo "mode=test" >> "${GITHUB_OUTPUT}"
@@ -110,13 +140,11 @@ jobs:
 
       - name: Decode release keystore
         if: steps.signing.outputs.mode == 'release'
-        env:
-          VMOVIE_KEYSTORE_BASE64: ${{ secrets.VMOVIE_KEYSTORE_BASE64 }}
         run: |
           set -euo pipefail
           KEYSTORE_PATH="${RUNNER_TEMP}/keystore/release.jks"
           mkdir -p "$(dirname "${KEYSTORE_PATH}")"
-          printf '%s' "${VMOVIE_KEYSTORE_BASE64}" | tr -d '\r\n' | base64 --decode > "${KEYSTORE_PATH}"
+          printf '%s' "${VMOVIE_KEYSTORE_B64}" | tr -d '\r\n' | base64 -d > "${KEYSTORE_PATH}"
           chmod 600 "${KEYSTORE_PATH}"
           echo "VMOVIE_KEYSTORE=${KEYSTORE_PATH}" >> "${GITHUB_ENV}"
           ls -l "${KEYSTORE_PATH}"
@@ -126,6 +154,9 @@ jobs:
         env:
           # The release build must be signed with the upload key: never fall back to debug.keystore.
           VMOVIE_REQUIRE_UPLOAD_KEY: 'true'
+          VMOVIE_KEYSTORE_PASSWORD: ${{ env.VMOVIE_STORE_PASSWORD }}
+          VMOVIE_KEY_ALIAS: ${{ env.VMOVIE_KEY_ALIAS || 'vmovie' }}
+          VMOVIE_KEY_PASSWORD: ${{ env.VMOVIE_KEY_PASSWORD }}
           VMOVIE_VERSION_NAME: ${{ steps.version.outputs.version_name }}
           VMOVIE_VERSION_CODE: ${{ steps.version.outputs.version_code }}
         run: |
@@ -246,3 +277,19 @@ jobs:
             v-movie-${{ steps.version.outputs.version_name }}.aab
           generate_release_notes: true
           fail_on_unmatched_files: true
+
+      # Runs even when an earlier step failed: the decoded Firebase config and the temporary
+      # upload keystore must never survive the job (they are not uploaded as artifacts and
+      # must not be picked up by a later build/setup-gradle cache restore).
+      - name: Remove decoded secrets from the workspace
+        if: always()
+        run: |
+          set -u
+          rm -f app/google-services.json
+          rm -f "${RUNNER_TEMP}/keystore/release.jks"
+          rm -rf "${RUNNER_TEMP}/keystore"
+          if [ -e app/google-services.json ]; then
+            echo "::error::app/google-services.json could not be removed"
+            exit 1
+          fi
+          echo "Removed app/google-services.json and the temporary release keystore."
