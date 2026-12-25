@@ -57,6 +57,54 @@ class HeroSpecTest {
     }
 
     @Test
+    fun `poster flips to the right on TV and large screens only`() {
+        // Phone and tablet portrait keep the poster on the left.
+        assertFalse(HeroSpec.posterOnRight(DeviceType.PHONE, 336f))
+        assertFalse(HeroSpec.posterOnRight(DeviceType.TABLET, 780f))
+        // Breakpoint is 840dp of slide width; TV always swaps regardless of width.
+        assertEquals(840f, HeroSpec.LARGE_SCREEN_SWAP_WIDTH_DP, 0.001f)
+        assertFalse(HeroSpec.posterOnRight(DeviceType.TABLET, 839f))
+        assertTrue(HeroSpec.posterOnRight(DeviceType.TABLET, 840f))
+        assertTrue(HeroSpec.posterOnRight(DeviceType.TABLET, 1076f))
+        assertTrue(HeroSpec.posterOnRight(DeviceType.TV, 480f))
+        assertTrue(HeroSpec.posterOnRight(DeviceType.TV, 1076f))
+    }
+
+    @Test
+    fun `poster column keeps 2 by 3 and never exceeds half the slide width`() {
+        // Phone 360dp: 336dp slide, 252dp height -> 168dp poster (exactly 2:3, half the slide).
+        assertEquals(168f, HeroSpec.posterWidthDp(336f, 252f), 0.01f)
+        // TV 1080p: 1076dp slide, capped 360dp height -> 240dp poster (2:3, ~22% of the width).
+        assertEquals(240f, HeroSpec.posterWidthDp(1076f, 360f), 0.01f)
+        // Very tall frame is clamped to half the slide so the text panel keeps room.
+        assertEquals(168f, HeroSpec.posterWidthDp(336f, 600f), 0.01f)
+        assertEquals(0.5f, HeroSpec.MAX_POSTER_WIDTH_FRACTION, 0.0001f)
+    }
+
+    @Test
+    fun `fade gradient follows the poster side`() {
+        val leftPoster = HeroSpec.fadeStops(posterOnRight = false)
+        val rightPoster = HeroSpec.fadeStops(posterOnRight = true)
+
+        // Poster on the left: clear at 0f, opaque card colour at 1f (right edge fade).
+        assertEquals(0f, leftPoster.first().second, 0.0001f)
+        assertEquals(1f, leftPoster.last().second, 0.0001f)
+        // Poster on the right: opaque card colour at 0f, clear at 1f (left edge fade).
+        assertEquals(1f, rightPoster.first().second, 0.0001f)
+        assertEquals(0f, rightPoster.last().second, 0.0001f)
+        // Stops span the whole poster edge-to-edge in both directions.
+        assertEquals(0f, leftPoster.first().first, 0.0001f)
+        assertEquals(1f, leftPoster.last().first, 0.0001f)
+        assertEquals(0f, rightPoster.first().first, 0.0001f)
+        assertEquals(1f, rightPoster.last().first, 0.0001f)
+        // Gradients stay monotonic so the fade is soft, never banded back and forth.
+        (1 until leftPoster.size).forEach { i ->
+            assertTrue(leftPoster[i].second >= leftPoster[i - 1].second)
+            assertTrue(rightPoster[i].second <= rightPoster[i - 1].second)
+        }
+    }
+
+    @Test
     fun `portrait poster is preferred over a legacy cover`() {
         val movie = movie(
             coverUrl = "https://cdn/uploads/cache/cover_thumb/b.jpg",

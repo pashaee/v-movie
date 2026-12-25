@@ -10,7 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -87,6 +87,8 @@ fun HeroCarousel(
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
         val slideWidth = (maxWidth - (HERO_HORIZONTAL_PADDING_DP * 2).dp).coerceAtLeast(0.dp)
         val heroHeight = spec.heightDp(slideWidth.value).dp
+        val posterOnRight = HeroSpec.posterOnRight(deviceType, slideWidth.value)
+
         Column(modifier = Modifier.fillMaxWidth()) {
             HorizontalPager(
                 state = pagerState,
@@ -100,6 +102,8 @@ fun HeroCarousel(
                 HeroSlide(
                     movie = movie,
                     height = heroHeight,
+                    slideWidth = slideWidth,
+                    posterOnRight = posterOnRight,
                     onClick = { onOpenDetail(movie.type, movie.id) },
                 )
             }
@@ -132,6 +136,8 @@ fun HeroCarousel(
 private fun HeroSlide(
     movie: Movie,
     height: Dp,
+    slideWidth: Dp,
+    posterOnRight: Boolean,
     onClick: () -> Unit,
 ) {
     var isFocused by remember { mutableStateOf(false) }
@@ -143,6 +149,7 @@ private fun HeroSlide(
     val artworkUrl = HeroSpec.artworkUrl(movie)
     val title = HeroSpec.title(movie)
     val cardBackground = MaterialTheme.colorScheme.surface
+    val posterWidth = HeroSpec.posterWidthDp(slideWidth.value, height.value).dp
 
     Box(
         modifier = Modifier
@@ -158,73 +165,87 @@ private fun HeroSlide(
             .onFocusChanged { isFocused = it.isFocused }
             .clickable(onClick = onClick),
     ) {
-        // Split layout: poster always on the left, text panel always on the right, even in RTL.
+        // Split layout, always LTR: phone keeps poster-left/text-right, TV and large screens flip
+        // to text-left/poster-right so the artwork sits on the natural right edge of the banner.
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             Row(
                 modifier = Modifier.fillMaxSize(),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxHeight()
-                        .aspectRatio(HeroSpec.POSTER_ASPECT_RATIO)
-                        .background(MaterialTheme.colorScheme.surfaceVariant),
-                ) {
-                    if (artworkUrl != null) {
-                        // Full 2:3 poster column: one load, top-anchored so heads are never cut.
-                        RemoteImage(
-                            url = artworkUrl,
-                            contentDescription = stringResource(R.string.poster_description, movie.title),
-                            contentScale = ContentScale.Crop,
-                            alignment = Alignment.TopCenter,
-                            modifier = Modifier.fillMaxSize(),
-                        )
-                    }
-                    // Soft, gradual fade from the poster's right edge into the dark card background.
+                val poster: @Composable () -> Unit = {
                     Box(
                         modifier = Modifier
-                            .matchParentSize()
-                            .background(
-                                Brush.horizontalGradient(
-                                    colorStops = arrayOf(
-                                        0f to Color.Transparent,
-                                        0.2f to Color.Transparent,
-                                        0.45f to cardBackground.copy(alpha = 0.18f),
-                                        0.7f to cardBackground.copy(alpha = 0.62f),
-                                        1f to cardBackground,
+                            .fillMaxHeight()
+                            .width(posterWidth)
+                            .background(MaterialTheme.colorScheme.surfaceVariant),
+                    ) {
+                        if (artworkUrl != null) {
+                            // Full 2:3 poster column: one load, top-anchored so heads are never cut.
+                            RemoteImage(
+                                url = artworkUrl,
+                                contentDescription = stringResource(R.string.poster_description, movie.title),
+                                contentScale = ContentScale.Crop,
+                                alignment = Alignment.TopCenter,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        }
+                        // Soft, gradual fade into the dark card background, on the poster edge
+                        // that touches the text panel (right edge on phone, left edge on TV).
+                        Box(
+                            modifier = Modifier
+                                .matchParentSize()
+                                .background(
+                                    Brush.horizontalGradient(
+                                        colorStops = HeroSpec.fadeStops(posterOnRight)
+                                            .map { (position, alpha) ->
+                                                position to cardBackground.copy(alpha = alpha)
+                                            }
+                                            .toTypedArray(),
                                     ),
                                 ),
-                            ),
-                    )
+                        )
+                    }
                 }
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .padding(start = 22.dp, end = 16.dp),
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    // English title only: the API has a single `title` field, no Persian line.
-                    title?.let { text ->
-                        Text(
-                            text = text,
-                            style = MaterialTheme.typography.titleLarge,
-                            color = Color.White,
-                            textAlign = TextAlign.Start,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+                val textPanel: @Composable () -> Unit = {
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .padding(
+                                start = if (posterOnRight) 16.dp else 22.dp,
+                                end = if (posterOnRight) 22.dp else 16.dp,
+                            ),
+                        verticalArrangement = Arrangement.Center,
+                    ) {
+                        // English title only: the API has a single `title` field, no Persian line.
+                        title?.let { text ->
+                            Text(
+                                text = text,
+                                style = MaterialTheme.typography.titleLarge,
+                                color = Color.White,
+                                textAlign = TextAlign.Start,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        heroMeta(movie)?.let { meta ->
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(
+                                text = meta,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Color.White.copy(alpha = 0.85f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                     }
-                    heroMeta(movie)?.let { meta ->
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Text(
-                            text = meta,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = Color.White.copy(alpha = 0.85f),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
+                }
+                if (posterOnRight) {
+                    textPanel()
+                    poster()
+                } else {
+                    poster()
+                    textPanel()
                 }
             }
         }

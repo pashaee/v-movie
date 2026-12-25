@@ -22,8 +22,54 @@ data class HeroSpec(
             .coerceIn(minHeightDp.toFloat(), maxHeightDp.toFloat())
 
     companion object {
-        /** Real API poster size is 480x720 (portrait 2:3); the left column keeps this ratio. */
+        /** Real API poster size is 480x720 (portrait 2:3); the poster column keeps this ratio. */
         const val POSTER_ASPECT_RATIO = 2f / 3f
+
+        /** Slide width at which the hero flips to text-left / poster-right (tablet landscape, TV). */
+        const val LARGE_SCREEN_SWAP_WIDTH_DP = 840f
+
+        /** Upper bound for the poster column share of the slide width so text always has room. */
+        const val MAX_POSTER_WIDTH_FRACTION = 0.5f
+
+        /**
+         * Poster column width for a slide: the 2:3 ratio is anchored to the hero height, then
+         * capped at [MAX_POSTER_WIDTH_FRACTION] of the slide width so no TV resolution stretches
+         * or crops the artwork beyond the card.
+         */
+        fun posterWidthDp(availableWidthDp: Float, heroHeightDp: Float): Float =
+            (heroHeightDp * POSTER_ASPECT_RATIO)
+                .coerceAtMost(availableWidthDp * MAX_POSTER_WIDTH_FRACTION)
+                .coerceAtLeast(0f)
+
+        /**
+         * True when the poster goes on the right and the text on the left: always on Android TV
+         * and on any screen at least [LARGE_SCREEN_SWAP_WIDTH_DP] wide. Phone keeps poster-left.
+         */
+        fun posterOnRight(deviceType: DeviceType, availableWidthDp: Float): Boolean =
+            deviceType == DeviceType.TV || availableWidthDp >= LARGE_SCREEN_SWAP_WIDTH_DP
+
+        /**
+         * Horizontal fade stops (position 0..1 across the poster, alpha of the card background).
+         * Poster on the left fades its right edge; poster on the right fades its left edge.
+         */
+        fun fadeStops(posterOnRight: Boolean): Array<Pair<Float, Float>> =
+            if (posterOnRight) {
+                arrayOf(
+                    0f to 1f,
+                    0.3f to 0.62f,
+                    0.55f to 0.18f,
+                    0.8f to 0f,
+                    1f to 0f,
+                )
+            } else {
+                arrayOf(
+                    0f to 0f,
+                    0.2f to 0f,
+                    0.45f to 0.18f,
+                    0.7f to 0.62f,
+                    1f to 1f,
+                )
+            }
 
         fun forDevice(deviceType: DeviceType): HeroSpec = when (deviceType) {
             DeviceType.PHONE -> HeroSpec(aspectRatio = 4f / 3f, minHeightDp = 190, maxHeightDp = 260)
