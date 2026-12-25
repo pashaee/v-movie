@@ -92,6 +92,9 @@ fun VMovieNavHost(
     ) { innerPadding ->
         ModalNavigationDrawer(
             drawerState = drawerState,
+            // Swipe-to-open only on the main tabs (it would fight the back/edge gestures of the
+            // detail screens), but an open drawer must always stay closable by swiping.
+            gesturesEnabled = currentTab != null || drawerState.isOpen,
             drawerContent = {
                 HomeDrawerContent(
                     onTelegramClick = {

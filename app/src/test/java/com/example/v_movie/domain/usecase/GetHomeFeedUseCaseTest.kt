@@ -172,4 +172,41 @@ class GetHomeFeedUseCaseTest {
         )
         assertTrue(repository.requestedQueries.none { it.genreId == 5 })
     }
+
+    @Test
+    fun `rows and hero never repeat an item of the same page`() = runTest {
+        repository.genresResult = Result.success(emptyList())
+        repository.pageHandler = { query ->
+            if (query.type == CatalogType.MOVIE) {
+                Result.success(CatalogPage(movies(3, 1) + movies(3, 1), false))
+            } else {
+                Result.success(CatalogPage(emptyList(), false))
+            }
+        }
+
+        val feed = useCase()
+
+        val latest = feed.rows.first { it.kind == HomeRowKind.LATEST_MOVIES }
+        assertEquals(listOf(1, 2, 3), latest.movies.map { it.id })
+        val animation = feed.rows.first { it.kind == HomeRowKind.ANIMATION }
+        assertEquals(listOf(1, 2, 3), animation.movies.map { it.id })
+        assertEquals(listOf(1, 2, 3), feed.hero.map { it.id })
+    }
+
+    @Test
+    fun `same id with another type is not a duplicate`() = runTest {
+        repository.genresResult = Result.success(emptyList())
+        repository.pageHandler = { query ->
+            val items = if (query.type == CatalogType.SERIES) {
+                listOf(movie(1).copy(type = CatalogType.SERIES))
+            } else {
+                listOf(movie(1))
+            }
+            Result.success(CatalogPage(items, false))
+        }
+
+        val feed = useCase()
+
+        assertEquals(2, feed.hero.size)
+    }
 }

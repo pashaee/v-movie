@@ -106,8 +106,8 @@ class TvRepositoryImpl @Inject constructor(
         metaKey: String,
     ) {
         runCatching {
-            cachedChannelDao.clearByCategory(category.id)
-            cachedChannelDao.upsertAll(
+            cachedChannelDao.replaceCategory(
+                category.id,
                 channels
                     .take(limits.maxChannelsPerCategory)
                     .mapIndexed { index, channel -> channel.toEntity(category.id, index) },

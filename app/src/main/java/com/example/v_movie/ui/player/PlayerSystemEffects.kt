@@ -7,6 +7,10 @@ import android.content.pm.ActivityInfo
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 
 fun Context.findActivity(): Activity? {
     var context: Context? = this
@@ -30,6 +34,34 @@ fun LockLandscapeEffect() {
         onDispose {
             if (previous != null) {
                 activity.requestedOrientation = previous
+            }
+        }
+    }
+}
+
+/**
+ * Immersive playback: hides the status/navigation bars while composed (they come back
+ * transiently on an edge swipe) and restores the previous bar state and behavior on leave.
+ */
+@Composable
+fun ImmersiveModeEffect() {
+    val activity = LocalContext.current.findActivity()
+    DisposableEffect(activity) {
+        val window = activity?.window
+        if (window == null) {
+            onDispose { }
+        } else {
+            val controller = WindowCompat.getInsetsController(window, window.decorView)
+            val previousBehavior = controller.systemBarsBehavior
+            val barsWereVisible = ViewCompat.getRootWindowInsets(window.decorView)
+                ?.isVisible(WindowInsetsCompat.Type.systemBars())
+                ?: true
+            controller.systemBarsBehavior =
+                WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            controller.hide(WindowInsetsCompat.Type.systemBars())
+            onDispose {
+                controller.systemBarsBehavior = previousBehavior
+                if (barsWereVisible) controller.show(WindowInsetsCompat.Type.systemBars())
             }
         }
     }

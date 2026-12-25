@@ -1,6 +1,7 @@
 package com.example.v_movie.ui.player
 
 import android.view.View
+import android.view.ViewGroup
 import androidx.activity.compose.BackHandler
 import androidx.annotation.OptIn
 import androidx.compose.foundation.background
@@ -19,6 +20,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -51,6 +53,9 @@ import kotlinx.coroutines.isActive
 
 private const val PROGRESS_SAVE_INTERVAL_MS = 5_000L
 private const val RESUME_MIN_POSITION_MS = 3_000L
+
+/** Max automatic recoveries from BEHIND_LIVE_WINDOW in a row (prevents an endless loop). */
+private const val MAX_LIVE_WINDOW_RECOVERIES = 3
 
 /** While the settings panel is open the Media3 controller must not auto-hide. */
 private const val KEEP_CONTROLLER_VISIBLE_MS = 0
@@ -87,7 +92,11 @@ fun PlayerScreen(
     val player = remember(url, viewModel.isLive, streamClient) {
         PlayerFactory.create(context, url, viewModel.isLive, streamClient)
     }
-    var hasError by remember(player) { mutableStateOf(false) }
+    // A player that could not even load its media item (e.g. unsupported manifest type) starts
+    // directly in the error state instead of showing a black screen.
+    var hasError by remember(player) {
+        mutableStateOf(!url.isNullOrBlank() && player.mediaItemCount == 0)
+    }
     var availableTracks by remember(player) { mutableStateOf(player.currentTracks) }
 
     // Control overlay state (mirrors the Media3 controller visibility) and the settings panel.
@@ -99,6 +108,9 @@ fun PlayerScreen(
 
     // Landscape lock while in the player (movies, series and live TV).
     LockLandscapeEffect()
+
+    // Hide the system bars while playing (swipe from the edge shows them transiently).
+    ImmersiveModeEffect()
 
     // Brightness control (absolute window brightness, restored on exit).
     val activity = remember(context) { context.findActivity() }
@@ -139,6 +151,27 @@ fun PlayerScreen(
         }
     }
 
+    // Keep the screen awake only while the video is really playing (not paused/idle/ended).
+    DisposableEffect(player, playerView) {
+        val syncKeepScreenOn = {
+            playerView.keepScreenOn = PlayerControlRules.shouldKeepScreenOn(
+                playWhenReady = player.playWhenReady,
+                state = player.playbackState,
+            )
+        }
+        val keepScreenOnListener = object : Player.Listener {
+            override fun onEvents(player: Player, events: Player.Events) {
+                syncKeepScreenOn()
+            }
+        }
+        syncKeepScreenOn()
+        player.addListener(keepScreenOnListener)
+        onDispose {
+            player.removeListener(keepScreenOnListener)
+            playerView.keepScreenOn = false
+        }
+    }
+
     DisposableEffect(playerView) {
         val listener = PlayerView.ControllerVisibilityListener { visibility ->
             controlsVisible = visibility == View.VISIBLE
@@ -169,7 +202,10 @@ fun PlayerScreen(
         applySubtitleSelection(player, subtitleSelection)
     }
 
-    LaunchedEffect(player) {
+    // Bumped when retry had to rebuild the media item, so the resume position is applied again.
+    var reloadCount by remember(player) { mutableIntStateOf(0) }
+
+    LaunchedEffect(player, reloadCount) {
         if (!url.isNullOrBlank() && !viewModel.isLive) {
             val resumeMs = viewModel.loadResumePosition()
             if (resumeMs > RESUME_MIN_POSITION_MS) player.seekTo(resumeMs)
@@ -204,9 +240,24 @@ fun PlayerScreen(
                 else -> Unit
             }
         }
+        // Consecutive "behind live window" recoveries; reset by a successful playback.
+        var liveWindowRecoveries = 0
         val listener = object : Player.Listener {
             override fun onPlayerError(error: PlaybackException) {
-                hasError = true
+                if (error.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW &&
+                    liveWindowRecoveries < MAX_LIVE_WINDOW_RECOVERIES
+                ) {
+                    // The live window moved past the playback position: rejoin the live edge.
+                    liveWindowRecoveries++
+                    player.seekToDefaultPosition()
+                    player.prepare()
+                } else {
+                    hasError = true
+                }
+            }
+
+            override fun onIsPlayingChanged(isPlaying: Boolean) {
+                if (isPlaying) liveWindowRecoveries = 0
             }
 
             override fun onTracksChanged(tracks: Tracks) {
@@ -234,14 +285,30 @@ fun PlayerScreen(
 
             hasError -> PlaybackError(
                 onRetry = {
-                    hasError = false
-                    player.prepare()
-                    player.play()
+                    when (PlayerControlRules.retryAction(player.mediaItemCount, url)) {
+                        RetryAction.PREPARE -> {
+                            hasError = false
+                            player.prepare()
+                            player.play()
+                        }
+
+                        // A new failure keeps the error state, so retry stays available.
+                        RetryAction.RELOAD -> if (PlayerFactory.load(player, url.orEmpty())) {
+                            hasError = false
+                            reloadCount++
+                        }
+
+                        RetryAction.NONE -> Unit
+                    }
                 },
             )
 
             else -> AndroidView(
-                factory = { playerView },
+                // The same PlayerView comes back after the error state: detach it from the
+                // previous holder first.
+                factory = {
+                    playerView.also { (it.parent as? ViewGroup)?.removeView(it) }
+                },
                 update = { view ->
                     // Keeps the transparent/outline style and the chosen size in sync.
                     view.subtitleView?.applyAppStyle(subtitleSize)
@@ -333,6 +400,8 @@ fun PlayerScreen(
 }
 
 private fun saveProgress(viewModel: PlayerViewModel, player: ExoPlayer) {
+    // Without a media item the position is not real and would overwrite the saved progress.
+    if (player.mediaItemCount == 0) return
     val positionMs = player.currentPosition
     if (positionMs <= 0L) return
     val durationMs = player.duration.coerceAtLeast(0L)

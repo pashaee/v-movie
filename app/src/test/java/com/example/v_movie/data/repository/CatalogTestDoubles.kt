@@ -136,7 +136,23 @@ internal class FakeCachedMovieDao : CachedMovieDao {
         pages.remove(cacheKey)
     }
 
+    /** Makes the next inserts fail, like a full disk or a broken row would. */
+    var failUpsert = false
+
+    /** Emulates the Room transaction of the real DAO: a failure rolls every change back. */
+    override suspend fun replaceKey(cacheKey: String, movies: List<CachedMovieEntity>) {
+        val snapshot = pages.toMap()
+        try {
+            super.replaceKey(cacheKey, movies)
+        } catch (error: Exception) {
+            pages.clear()
+            pages.putAll(snapshot)
+            throw error
+        }
+    }
+
     override suspend fun upsertAll(movies: List<CachedMovieEntity>) {
+        check(!failUpsert) { "insert failed" }
         movies.groupBy { it.cacheKey }.forEach { (key, incoming) ->
             val kept = pages[key].orEmpty().filter { old -> incoming.none { it.cacheId == old.cacheId } }
             pages[key] = (kept + incoming).sortedBy { it.position }
@@ -257,7 +273,23 @@ internal class FakeCachedChannelDao : CachedChannelDao {
     override suspend fun getByCategory(category: String): List<CachedChannelEntity> =
         channels.values.filter { it.category == category }.sortedBy { it.position }
 
+    /** Makes the next inserts fail, like a full disk or a broken row would. */
+    var failUpsert = false
+
+    /** Emulates the Room transaction of the real DAO: a failure rolls every change back. */
+    override suspend fun replaceCategory(category: String, channels: List<CachedChannelEntity>) {
+        val snapshot = LinkedHashMap(this.channels)
+        try {
+            super.replaceCategory(category, channels)
+        } catch (error: Exception) {
+            this.channels.clear()
+            this.channels.putAll(snapshot)
+            throw error
+        }
+    }
+
     override suspend fun upsertAll(channels: List<CachedChannelEntity>) {
+        check(!failUpsert) { "insert failed" }
         channels.forEach { entity -> this.channels[key(entity.category, entity.id)] = entity }
     }
 

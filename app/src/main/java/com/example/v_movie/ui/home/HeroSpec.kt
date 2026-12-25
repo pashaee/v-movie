@@ -1,6 +1,7 @@
 package com.example.v_movie.ui.home
 
 import com.example.v_movie.core.device.DeviceType
+import com.example.v_movie.domain.model.MediaMetadataParser
 import com.example.v_movie.domain.model.Movie
 
 /**
@@ -16,12 +17,27 @@ data class HeroSpec(
     val minHeightDp: Int,
     val maxHeightDp: Int,
 ) {
-    /** Height of the hero frame for a slide of [availableWidthDp] width. */
-    fun heightDp(availableWidthDp: Float): Float =
-        (availableWidthDp / aspectRatio)
-            .coerceIn(minHeightDp.toFloat(), maxHeightDp.toFloat())
+    /**
+     * Height of the hero frame for a slide of [availableWidthDp] width. The per-device clamp is
+     * additionally capped at [MAX_HERO_HEIGHT_FRACTION] of [screenHeightDp] so the banner never
+     * swallows the first screen (landscape phones); a non-positive or unknown (default) screen
+     * height applies no extra cap.
+     */
+    fun heightDp(availableWidthDp: Float, screenHeightDp: Float = Float.POSITIVE_INFINITY): Float {
+        val screenCap = if (screenHeightDp > 0f) {
+            screenHeightDp * MAX_HERO_HEIGHT_FRACTION
+        } else {
+            Float.POSITIVE_INFINITY
+        }
+        val upper = minOf(maxHeightDp.toFloat(), screenCap)
+        val lower = minOf(minHeightDp.toFloat(), upper)
+        return (availableWidthDp / aspectRatio).coerceIn(lower, upper)
+    }
 
     companion object {
+        /** The hero may take at most this share of the screen height. */
+        const val MAX_HERO_HEIGHT_FRACTION = 0.60f
+
         /** Real API poster size is 480x720 (portrait 2:3); the poster column keeps this ratio. */
         const val POSTER_ASPECT_RATIO = 2f / 3f
 
@@ -85,11 +101,12 @@ data class HeroSpec(
             movie.posterUrl.nonBlankOrNull() ?: movie.coverUrl.nonBlankOrNull()
 
         /**
-         * Trimmed banner title. The API exposes a single `title` field (no separate Persian or
-         * original title), so there is nothing to duplicate; blank titles yield null and the
-         * text line is skipped instead of rendering an empty placeholder.
+         * Banner title: the original (Latin) name, without Persian-only parentheticals such as
+         * `Mr Irrelevant ( نسخه پرده ای )`. Blank titles yield null and the text line is skipped
+         * instead of rendering an empty placeholder.
          */
-        fun title(movie: Movie): String? = movie.title.trim().takeIf { it.isNotEmpty() }
+        fun title(movie: Movie): String? =
+            MediaMetadataParser.originalTitle(movie.title).trim().takeIf { it.isNotEmpty() }
 
         private fun String?.nonBlankOrNull(): String? = this?.trim()?.takeIf { it.isNotEmpty() }
     }

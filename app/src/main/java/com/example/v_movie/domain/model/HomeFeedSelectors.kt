@@ -54,7 +54,8 @@ fun findAnimeGenreId(genres: List<Genre>): Int? {
     return genres.firstOrNull { genre -> hasAnimeKeyword(genre) }?.id
 }
 
-private fun Movie.uniqueKey(): String = "${type.apiValue}_$id"
+/** Stable identity of a catalog item: the API ids are only unique per type (`movie_1` vs `serie_1`). */
+fun Movie.uniqueKey(): String = "${type.apiValue}_$id"
 
 /**
  * Picks hero slides: high-rated (IMDb >= [HOME_HERO_MIN_IMDB]) items first, highest rated first,

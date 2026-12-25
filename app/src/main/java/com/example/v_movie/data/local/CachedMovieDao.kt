@@ -2,6 +2,7 @@ package com.example.v_movie.data.local
 
 import androidx.room.Dao
 import androidx.room.Query
+import androidx.room.Transaction
 import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
 
@@ -26,6 +27,13 @@ interface CachedMovieDao {
 
     @Upsert
     suspend fun upsertAll(movies: List<CachedMovieEntity>)
+
+    /** Swaps the cached page of one request key atomically: a failed insert keeps the old rows. */
+    @Transaction
+    suspend fun replaceKey(cacheKey: String, movies: List<CachedMovieEntity>) {
+        deleteByKey(cacheKey)
+        upsertAll(movies)
+    }
 
     /**
      * Keeps only the [keepPages] most recently written request keys: the oldest pages (lowest

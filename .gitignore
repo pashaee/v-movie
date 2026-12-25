@@ -39,3 +39,10 @@ hs_err_pid*.log
 replay_pid*.log
 *.hprof
 buildcheck.log
+
+# --- Phase build logs and working reports -----------------------------------------
+phase1_build.log
+phase_build.log
+phase_build.exit
+PHASE1_*.md
+PHASE2_*.md

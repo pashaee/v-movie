@@ -3,6 +3,7 @@ package com.example.v_movie.ui.home.components
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -38,6 +39,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -71,8 +73,14 @@ fun HeroCarousel(
     if (items.isEmpty()) return
     val pagerState = rememberPagerState(pageCount = { items.size })
 
+    // Auto-scroll pauses while the user drags the pager (touch) or a slide holds D-Pad focus (TV),
+    // and restarts its delay from scratch once both are released.
+    val isDragged by pagerState.interactionSource.collectIsDraggedAsState()
+    var heroHasFocus by remember { mutableStateOf(false) }
+
     if (items.size > 1) {
-        LaunchedEffect(pagerState, items.size) {
+        LaunchedEffect(pagerState, items.size, isDragged, heroHasFocus) {
+            if (isDragged || heroHasFocus) return@LaunchedEffect
             while (true) {
                 delay(HERO_AUTO_SCROLL_MS)
                 val next = (pagerState.currentPage + 1) % items.size
@@ -83,13 +91,18 @@ fun HeroCarousel(
 
     val deviceType = LocalDeviceType.current
     val spec = remember(deviceType) { HeroSpec.forDevice(deviceType) }
+    val screenHeightDp = LocalConfiguration.current.screenHeightDp.toFloat()
 
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
         val slideWidth = (maxWidth - (HERO_HORIZONTAL_PADDING_DP * 2).dp).coerceAtLeast(0.dp)
-        val heroHeight = spec.heightDp(slideWidth.value).dp
+        val heroHeight = spec.heightDp(slideWidth.value, screenHeightDp).dp
         val posterOnRight = HeroSpec.posterOnRight(deviceType, slideWidth.value)
 
-        Column(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .onFocusChanged { heroHasFocus = it.hasFocus },
+        ) {
             HorizontalPager(
                 state = pagerState,
                 contentPadding = PaddingValues(horizontal = HERO_HORIZONTAL_PADDING_DP.dp),

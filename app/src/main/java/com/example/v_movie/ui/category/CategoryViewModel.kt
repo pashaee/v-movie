@@ -124,29 +124,12 @@ class CategoryViewModel @Inject constructor(
             sort = state.sort,
             genreId = if (currentKind.supportsGenreMenu) state.genreId else CatalogQuery.NO_GENRE,
         )
-        getCatalogPage(currentKind.toCatalogQuery(page, filters, genreIds)).fold(
-            onSuccess = { result ->
-                val items = currentKind.filterItems(result.movies)
-                    .distinctBy { it.uniqueKey() }
-                _uiState.update { current ->
-                    val merged = if (append) {
-                        (current.movies + items).distinctBy { it.uniqueKey() }
-                    } else {
-                        items
-                    }
-                    current.copy(
-                        movies = merged,
-                        page = page,
-                        isLoading = false,
-                        isAppending = false,
-                        appendError = false,
-                        error = false,
-                        fromCache = current.fromCache || result.fromCache,
-                        endReached = result.movies.size < CATALOG_PAGE_SIZE,
-                    )
-                }
-            },
-            onFailure = {
+        var pageToLoad = page
+        var skippedPages = 0
+        while (true) {
+            val outcome = getCatalogPage(currentKind.toCatalogQuery(pageToLoad, filters, genreIds))
+            val result = outcome.getOrNull()
+            if (result == null) {
                 _uiState.update { current ->
                     when {
                         append -> current.copy(isAppending = false, appendError = true)
@@ -154,8 +137,38 @@ class CategoryViewModel @Inject constructor(
                         else -> current.copy(isLoading = false)
                     }
                 }
-            },
-        )
+                return
+            }
+            val items = currentKind.filterItems(result.movies)
+                .distinctBy { it.uniqueKey() }
+            val serverEnd = result.movies.size < CATALOG_PAGE_SIZE
+            // A full server page that the client-side filter emptied (e.g. no 2026 item in it)
+            // must not look like the end of the list: skip ahead, but only a bounded number of
+            // pages so a rare filter can never trigger an endless request loop.
+            if (items.isEmpty() && !serverEnd && skippedPages < MAX_FILTERED_PAGE_SKIPS) {
+                skippedPages++
+                pageToLoad++
+                continue
+            }
+            _uiState.update { current ->
+                val merged = if (append) {
+                    (current.movies + items).distinctBy { it.uniqueKey() }
+                } else {
+                    items
+                }
+                current.copy(
+                    movies = merged,
+                    page = pageToLoad,
+                    isLoading = false,
+                    isAppending = false,
+                    appendError = false,
+                    error = false,
+                    fromCache = current.fromCache || result.fromCache,
+                    endReached = serverEnd || items.isEmpty(),
+                )
+            }
+            return
+        }
     }
 
     private fun appendNextPage() {
@@ -167,5 +180,8 @@ class CategoryViewModel @Inject constructor(
         }
     }
 }
+
+/** Max consecutive fully-filtered server pages skipped while loading one logical page. */
+private const val MAX_FILTERED_PAGE_SKIPS = 4
 
 private fun Movie.uniqueKey(): String = "${type.apiValue}_$id"

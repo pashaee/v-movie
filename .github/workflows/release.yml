@@ -17,17 +17,14 @@ jobs:
   release:
     name: Test, build and publish v-movie
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     env:
       # Firebase config (GitHub Secret, base64 of app/google-services.json). The file itself is
       # git-ignored and is recreated + validated in a step below, then deleted again with `if: always()`.
       GOOGLE_SERVICES_JSON_B64: ${{ secrets.GOOGLE_SERVICES_JSON_B64 }}
-      # Signing credentials (GitHub Secrets). They stay empty when the secrets are not
-      # configured; the "Detect signing mode" step below decides what happens then.
-      # The legacy *_BASE64 / VMOVIE_KEYSTORE_PASSWORD names are accepted as fallbacks.
-      VMOVIE_KEYSTORE_B64: ${{ secrets.VMOVIE_KEYSTORE_B64 || secrets.VMOVIE_KEYSTORE_BASE64 }}
-      VMOVIE_STORE_PASSWORD: ${{ secrets.VMOVIE_STORE_PASSWORD || secrets.VMOVIE_KEYSTORE_PASSWORD }}
-      VMOVIE_KEY_ALIAS: ${{ secrets.VMOVIE_KEY_ALIAS }}
-      VMOVIE_KEY_PASSWORD: ${{ secrets.VMOVIE_KEY_PASSWORD }}
+      # Signing credentials are deliberately NOT job-wide: they are passed only to the steps that
+      # need them ("Detect signing mode", "Decode release keystore" and the signed release build),
+      # so third-party actions and the other steps never see them.
       # BuildConfig overrides (GitHub Variables). Empty values fall back to the defaults
       # inside app/build.gradle.kts.
       API_KEY: ${{ vars.API_KEY }}
@@ -42,7 +39,7 @@ jobs:
       EXPECTED_SIGNER_DN: ${{ vars.EXPECTED_SIGNER_DN }}
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Recreate and validate google-services.json from secret
         env:
@@ -74,13 +71,13 @@ jobs:
       # and the daemon can never disagree) and Android Studio's local JBR 25 stays the same
       # major version as CI.
       - name: Set up JDK 25 (temurin)
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
         with:
           distribution: temurin
           java-version: '25'
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
 
       - name: Check the CI JDK against the Gradle daemon toolchain
         run: |
@@ -115,10 +112,17 @@ jobs:
       # build can never silently fall back to the debug keystore.
       - name: Detect signing mode
         id: signing
+        # Signing credentials (GitHub Secrets). They stay empty when the secrets are not
+        # configured; this step decides what happens then.
+        # The legacy *_BASE64 / VMOVIE_KEYSTORE_PASSWORD names are accepted as fallbacks.
+        env:
+          VMOVIE_KEYSTORE_B64: ${{ secrets.VMOVIE_KEYSTORE_B64 || secrets.VMOVIE_KEYSTORE_BASE64 }}
+          VMOVIE_STORE_PASSWORD: ${{ secrets.VMOVIE_STORE_PASSWORD || secrets.VMOVIE_KEYSTORE_PASSWORD }}
+          VMOVIE_KEY_ALIAS: ${{ secrets.VMOVIE_KEY_ALIAS }}
+          VMOVIE_KEY_PASSWORD: ${{ secrets.VMOVIE_KEY_PASSWORD }}
         run: |
           set -euo pipefail
           alias="${VMOVIE_KEY_ALIAS:-vmovie}"
-          echo "VMOVIE_KEY_ALIAS=${alias}" >> "${GITHUB_ENV}"
           missing=0
           for name in VMOVIE_KEYSTORE_B64 VMOVIE_STORE_PASSWORD VMOVIE_KEY_PASSWORD; do
             if [ -z "${!name:-}" ]; then
@@ -140,6 +144,8 @@ jobs:
 
       - name: Decode release keystore
         if: steps.signing.outputs.mode == 'release'
+        env:
+          VMOVIE_KEYSTORE_B64: ${{ secrets.VMOVIE_KEYSTORE_B64 || secrets.VMOVIE_KEYSTORE_BASE64 }}
         run: |
           set -euo pipefail
           KEYSTORE_PATH="${RUNNER_TEMP}/keystore/release.jks"
@@ -154,9 +160,9 @@ jobs:
         env:
           # The release build must be signed with the upload key: never fall back to debug.keystore.
           VMOVIE_REQUIRE_UPLOAD_KEY: 'true'
-          VMOVIE_KEYSTORE_PASSWORD: ${{ env.VMOVIE_STORE_PASSWORD }}
-          VMOVIE_KEY_ALIAS: ${{ env.VMOVIE_KEY_ALIAS || 'vmovie' }}
-          VMOVIE_KEY_PASSWORD: ${{ env.VMOVIE_KEY_PASSWORD }}
+          VMOVIE_KEYSTORE_PASSWORD: ${{ secrets.VMOVIE_STORE_PASSWORD || secrets.VMOVIE_KEYSTORE_PASSWORD }}
+          VMOVIE_KEY_ALIAS: ${{ secrets.VMOVIE_KEY_ALIAS || 'vmovie' }}
+          VMOVIE_KEY_PASSWORD: ${{ secrets.VMOVIE_KEY_PASSWORD }}
           VMOVIE_VERSION_NAME: ${{ steps.version.outputs.version_name }}
           VMOVIE_VERSION_CODE: ${{ steps.version.outputs.version_code }}
         run: |
@@ -176,7 +182,7 @@ jobs:
       # step) never loses the APK/AAB/mapping of the run.
       - name: Upload release APK
         if: steps.signing.outputs.mode == 'release'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: v-movie-apk-${{ steps.version.outputs.version_name }}
           path: app/build/outputs/apk/release/*.apk
@@ -184,7 +190,7 @@ jobs:
 
       - name: Upload release AAB
         if: steps.signing.outputs.mode == 'release'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: v-movie-aab-${{ steps.version.outputs.version_name }}
           path: app/build/outputs/bundle/release/*.aab
@@ -208,7 +214,7 @@ jobs:
 
       - name: Upload R8 mapping artifact
         if: steps.signing.outputs.mode == 'release'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: v-movie-mapping-${{ steps.version.outputs.version_name }}
           path: app/build/outputs/mapping/release/mapping.txt.gz
@@ -216,7 +222,7 @@ jobs:
 
       - name: Upload debug test APK
         if: steps.signing.outputs.mode != 'release'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: v-movie-debug-apk-${{ steps.version.outputs.version_name }}
           path: app/build/outputs/apk/debug/*.apk
@@ -270,7 +276,7 @@ jobs:
 
       - name: Create GitHub Release
         if: startsWith(github.ref, 'refs/tags/v') && steps.signing.outputs.mode == 'release'
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
           files: |
             v-movie-${{ steps.version.outputs.version_name }}.apk

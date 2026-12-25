@@ -26,6 +26,7 @@ import com.example.v_movie.domain.model.Genre
 import com.example.v_movie.domain.model.MediaDetail
 import com.example.v_movie.domain.model.Movie
 import com.example.v_movie.domain.model.Season
+import com.example.v_movie.domain.model.uniqueKey
 import com.example.v_movie.domain.repository.MovieRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -128,7 +129,8 @@ class MovieRepositoryImpl @Inject constructor(
 
     override suspend fun search(query: String): Result<List<Movie>> = withContext(ioDispatcher) {
         try {
-            val dtos = api.search(query).posters
+            // The search endpoint can repeat an item; keep the first occurrence of each id+type.
+            val dtos = api.search(query).posters.distinctBy { it.toDomain().uniqueKey() }
             val movies = dtos.map { it.toDomain() }
             cacheDetails(dtos.map { it.toDetail() })
             Result.success(movies)
@@ -233,8 +235,8 @@ class MovieRepositoryImpl @Inject constructor(
 
     private suspend fun cachePage(cacheKey: String, payload: CatalogPayload) {
         runCatching {
-            cachedMovieDao.deleteByKey(cacheKey)
-            cachedMovieDao.upsertAll(
+            cachedMovieDao.replaceKey(
+                cacheKey,
                 payload.movies.mapIndexed { position, movie -> movie.toEntity(cacheKey, position) },
             )
             // Low-RAM friendly retention: keep only the newest pages.

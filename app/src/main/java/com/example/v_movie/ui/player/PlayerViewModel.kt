@@ -55,7 +55,9 @@ class PlayerViewModel @Inject constructor(
 
     suspend fun loadResumePosition(): Long {
         if (isLive || contentKey.isBlank()) return 0L
-        return watchProgress.load(contentKey)?.positionMs ?: 0L
+        val saved = watchProgress.load(contentKey) ?: return 0L
+        // A (nearly) finished video restarts from the beginning instead of its last seconds.
+        return PlayerControlRules.resumePosition(saved.positionMs, saved.durationMs)
     }
 
     fun saveProgress(positionMs: Long, durationMs: Long) {

@@ -33,6 +33,32 @@ class MovieRepositoryImplTest {
     )
 
     @Test
+    fun `failed insert keeps the previously cached page`() = runTest {
+        val query = CatalogQuery(sort = MovieSort.IMDB, page = 0)
+        api.moviesHandler = { _, _, _ -> listOf(movieDto(1)) }
+        repository.getCatalogPage(query)
+        movieDao.failUpsert = true
+        api.moviesHandler = { _, _, _ -> listOf(movieDto(2)) }
+
+        val page = repository.getCatalogPage(query).getOrThrow()
+
+        assertEquals(listOf(2), page.movies.map { it.id })
+        assertEquals(listOf(1), movieDao.saved(CacheKeyFactory.catalogKey(query)).map { it.id })
+    }
+
+    @Test
+    fun `search removes duplicate results and keeps the first occurrence`() = runTest {
+        api.searchHandler = { listOf(movieDto(1), movieDto(2), movieDto(1), movieDto(1, "serie")) }
+
+        val result = repository.search("movie").getOrThrow()
+
+        assertEquals(
+            listOf(CatalogType.MOVIE to 1, CatalogType.MOVIE to 2, CatalogType.SERIES to 1),
+            result.map { it.type to it.id },
+        )
+    }
+
+    @Test
     fun `network success returns fresh page and caches it under the query key`() = runTest {
         api.moviesHandler = { _, _, page -> listOf(movieDto(page * 10 + 1), movieDto(page * 10 + 2)) }
         val query = CatalogQuery(genreId = 3, sort = MovieSort.IMDB, page = 1)

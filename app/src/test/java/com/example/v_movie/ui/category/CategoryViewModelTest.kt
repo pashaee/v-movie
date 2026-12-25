@@ -19,6 +19,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -157,4 +158,73 @@ class CategoryViewModelTest {
         assertEquals(2026, viewModel.uiState.value.movies.single().year)
         assertTrue(viewModel.uiState.value.genres.isEmpty() || true)
     }
+
+    private fun filteredOutPage() = movies(30, 1000).map { it.copy(year = 2025) }
+
+    @Test
+    fun `fully filtered page skips ahead to the next page`() = runTest(dispatcher) {
+        repository.pageHandler = { query ->
+            val items = if (query.page == 0) filteredOutPage() else movies(2, 1)
+            Result.success(CatalogPage(items, false))
+        }
+        val viewModel = createViewModel()
+
+        bind(viewModel, CategoryKind.YEAR_2026)
+
+        assertEquals(listOf(0, 1), repository.requestedQueries.map { it.page })
+        val state = viewModel.uiState.value
+        assertEquals(2, state.movies.size)
+        assertEquals(1, state.page)
+        assertFalse(state.isLoading)
+        assertTrue(state.endReached)
+    }
+
+    @Test
+    fun `four consecutive filtered pages stop the skipping`() = runTest(dispatcher) {
+        repository.pageHandler = { Result.success(CatalogPage(filteredOutPage(), false)) }
+        val viewModel = createViewModel()
+
+        bind(viewModel, CategoryKind.YEAR_2026)
+
+        // First request + 4 skips, then the loop gives up instead of requesting forever.
+        assertEquals(listOf(0, 1, 2, 3, 4), repository.requestedQueries.map { it.page })
+        val state = viewModel.uiState.value
+        assertTrue(state.movies.isEmpty())
+        assertTrue(state.endReached)
+        assertFalse(state.isLoading)
+        assertFalse(state.error)
+    }
+
+    @Test
+    fun `duplicate items are removed`() = runTest(dispatcher) {
+        repository.pageHandler = {
+            Result.success(CatalogPage(movies(2, 1) + movies(2, 1), false))
+        }
+        val viewModel = createViewModel()
+
+        bind(viewModel, CategoryKind.MOVIES)
+
+        assertEquals(listOf(1, 2), viewModel.uiState.value.movies.map { it.id })
+    }
+
+    @Test
+    fun `server end of list is published and a full page keeps paging open`() =
+        runTest(dispatcher) {
+            repository.pageHandler = { query ->
+                val items = if (query.page == 0) movies(30, 1) else movies(5, 100)
+                Result.success(CatalogPage(items, false))
+            }
+            val viewModel = createViewModel()
+
+            bind(viewModel, CategoryKind.MOVIES)
+            assertFalse(viewModel.uiState.value.endReached)
+
+            viewModel.onLoadMore()
+            advanceUntilIdle()
+
+            val state = viewModel.uiState.value
+            assertEquals(35, state.movies.size)
+            assertEquals(1, state.page)
+            assertTrue(state.endReached)
+        }
 }

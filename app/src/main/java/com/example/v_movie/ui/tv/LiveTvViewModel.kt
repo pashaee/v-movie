@@ -5,6 +5,8 @@ import androidx.lifecycle.viewModelScope
 import com.example.v_movie.domain.model.Channel
 import com.example.v_movie.domain.model.ChannelSource
 import com.example.v_movie.domain.model.TvCategory
+import com.example.v_movie.domain.model.groupNames
+import com.example.v_movie.domain.model.isPersianSpeaking
 import com.example.v_movie.domain.model.mergeChannels
 import com.example.v_movie.domain.usecase.GetCachedChannelsUseCase
 import com.example.v_movie.domain.usecase.GetChannelsUseCase
@@ -91,12 +93,12 @@ class LiveTvViewModel @Inject constructor(
     fun onQueryChange(query: String) {
         if (_uiState.value.selectedCategory == null) return
         _uiState.update { it.copy(query = query) }
+        // Results of the previous query must never be shown for the new one.
+        remoteChannels = emptyList()
         publishVisibleChannels()
         searchJob?.cancel()
         if (query.isBlank()) {
-            remoteChannels = emptyList()
             _uiState.update { it.copy(isRemoteSearching = false) }
-            publishVisibleChannels()
             return
         }
         val category = _uiState.value.selectedCategory ?: return
@@ -191,28 +193,42 @@ class LiveTvViewModel @Inject constructor(
 
     private fun publishVisibleChannels() {
         val state = _uiState.value
-        val merged = mergeChannels(remoteChannels, playlistChannels)
-        val query = state.query.trim()
-        val visible = merged.filter { channel ->
-            val matchesGroup = state.selectedGroup == null || channel.group == state.selectedGroup
-            val matchesQuery = query.isEmpty() ||
-                channel.source == ChannelSource.SEARCH ||
-                channel.name.contains(query, ignoreCase = true) ||
-                channel.group?.contains(query, ignoreCase = true) == true
-            matchesGroup && matchesQuery
+        // API search is language agnostic: inside the Persian category only Persian-speaking
+        // search results may appear next to the (already Persian) playlist.
+        val remote = if (state.selectedCategory == TvCategory.PERSIAN) {
+            remoteChannels.filter { it.isPersianSpeaking() }
+        } else {
+            remoteChannels
         }
+        val merged = mergeChannels(remote, playlistChannels)
+        val query = state.query.trim()
+        // Combined `A;B` groups become separate chips; the selection must always be one of them.
         val groups = playlistChannels
-            .mapNotNull { it.group?.takeIf { group -> group.isNotBlank() } }
+            .flatMap { it.groupNames() }
             .distinct()
             .sorted()
             .take(MAX_GROUP_CHIPS)
+        val selectedGroup = state.selectedGroup?.takeIf { it in groups }
+        val visible = merged.filter { channel ->
+            val matchesGroup = selectedGroup == null || selectedGroup in channel.groupNames()
+            val matchesQuery = query.isEmpty() ||
+                channel.source == ChannelSource.SEARCH ||
+                channel.name.contains(query, ignoreCase = true) ||
+                channel.groupNames().any { it.contains(query, ignoreCase = true) }
+            matchesGroup && matchesQuery
+        }
 
         _uiState.update {
-            it.copy(channels = visible, totalCount = merged.size, groups = groups)
+            it.copy(
+                channels = visible,
+                totalCount = merged.size,
+                groups = groups,
+                selectedGroup = selectedGroup,
+            )
         }
     }
 
-    private companion object {
+    internal companion object {
         const val SEARCH_DEBOUNCE_MS = 500L
         const val MAX_GROUP_CHIPS = 30
     }

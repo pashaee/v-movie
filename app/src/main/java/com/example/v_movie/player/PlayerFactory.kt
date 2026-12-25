@@ -3,8 +3,12 @@ package com.example.v_movie.player
 import android.app.ActivityManager
 import android.content.Context
 import android.os.Build
+import android.util.Log
 import androidx.annotation.OptIn
+import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.DefaultLoadControl
@@ -23,6 +27,8 @@ import okhttp3.OkHttpClient
  */
 @OptIn(UnstableApi::class)
 object PlayerFactory {
+
+    private const val TAG = "PlayerFactory"
 
     fun createLoadControl(isLive: Boolean, lowRam: Boolean = false): DefaultLoadControl {
         val config = loadControlConfig(isLive, lowRam)
@@ -54,6 +60,16 @@ object PlayerFactory {
         streamClient: OkHttpClient? = null,
     ): ExoPlayer = ExoPlayer.Builder(context)
         .setLoadControl(createLoadControl(isLive, isLowRamDevice(context)))
+        .setAudioAttributes(
+            AudioAttributes.Builder()
+                .setUsage(C.USAGE_MEDIA)
+                .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
+                .build(),
+            // Take audio focus so music apps duck/pause while a movie plays.
+            true,
+        )
+        // Pause playback automatically when headphones are unplugged.
+        .setHandleAudioBecomingNoisy(true)
         .apply {
             // Without a client the player would fall back to the platform HTTP stack (system
             // DNS); the app always passes the `@StreamHttpClient` instance.
@@ -63,12 +79,23 @@ object PlayerFactory {
         }
         .build()
         .apply {
-            if (!mediaUrl.isNullOrBlank()) {
-                setMediaItem(MediaItem.fromUri(mediaUrl))
-                prepare()
-                playWhenReady = true
-            }
+            if (!mediaUrl.isNullOrBlank()) load(this, mediaUrl)
         }
+
+    /**
+     * Puts [mediaUrl] into [player] and starts it; used on creation and by the retry button.
+     *
+     * A manifest whose Media3 module is missing would throw inside `setMediaItem`: the failure
+     * is logged and reported as `false`, so PlayerScreen shows its error state instead of
+     * crashing. The source stays with the caller, so it can be loaded again.
+     */
+    fun load(player: Player, mediaUrl: String): Boolean = runCatching {
+        player.setMediaItem(MediaItem.fromUri(mediaUrl))
+        player.prepare()
+        player.playWhenReady = true
+    }.onFailure { error ->
+        Log.e(TAG, "Unable to start playback", error)
+    }.isSuccess
 
     /** User-Agent of the stream requests (some CDNs reject requests without one). */
     private fun userAgent(): String =

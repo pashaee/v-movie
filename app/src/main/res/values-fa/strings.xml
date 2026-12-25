@@ -85,7 +85,7 @@
     <string name="tv_source_search">نتیجه جستجو</string>
 
     <!-- Live TV categories -->
-    <string name="tv_category_persian">Persian</string>
+    <string name="tv_category_persian">فارسی</string>
     <string name="tv_category_irib">صدا و سیما</string>
     <string name="tv_category_news">خبری</string>
     <string name="tv_category_movies">فیلم</string>

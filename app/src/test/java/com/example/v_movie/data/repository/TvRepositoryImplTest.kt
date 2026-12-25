@@ -46,6 +46,22 @@ class TvRepositoryImplTest {
     }
 
     @Test
+    fun `failed insert keeps the previously cached channels`() = runTest {
+        playlist.handler = { listOf(channel("Old")) }
+        repository.getChannels(TvCategory.NEWS)
+        channelDao.failUpsert = true
+        playlist.handler = { listOf(channel("New")) }
+
+        val result = repository.getChannels(TvCategory.NEWS, forceRefresh = true).getOrThrow()
+
+        assertEquals(listOf("New"), result.channels.map { it.name })
+        assertEquals(
+            listOf("Old"),
+            repository.getCachedChannels(TvCategory.NEWS).map { it.name },
+        )
+    }
+
+    @Test
     fun `fresh cache is served without downloading the playlist again`() = runTest {
         playlist.handler = { listOf(channel("One")) }
         repository.getChannels(TvCategory.NEWS)

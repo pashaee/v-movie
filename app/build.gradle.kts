@@ -207,6 +207,10 @@ dependencies {
     // Media3 / ExoPlayer
     implementation(libs.androidx.media3.exoplayer)
     implementation(libs.androidx.media3.exoplayer.hls)
+    // DASH + SmoothStreaming modules are required: several live channels advertise .mpd/.ism
+    // manifests and without them `setMediaItem` throws IllegalStateException (a real crash).
+    implementation(libs.androidx.media3.exoplayer.dash)
+    implementation(libs.androidx.media3.exoplayer.smoothstreaming)
     // Routes every stream request of the player through the app OkHttp client (DNS cache + retry).
     implementation(libs.androidx.media3.datasource.okhttp)
     implementation(libs.androidx.media3.ui)

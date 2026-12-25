@@ -131,6 +131,46 @@ class HeroSpecTest {
     }
 
     @Test
+    fun `title uses the original name without persian parentheticals`() {
+        assertEquals(
+            "Mr Irrelevant",
+            HeroSpec.title(movie(title = "Mr Irrelevant ( نسخه پرده ای )")),
+        )
+        // A purely Persian title has no Latin name: it is kept as is.
+        assertEquals("فیلم", HeroSpec.title(movie(title = " فیلم ")))
+    }
+
+    @Test
+    fun `screen height caps the hero on short landscape screens only`() {
+        val phone = HeroSpec.forDevice(DeviceType.PHONE)
+
+        // Portrait phone (800dp): 60% = 480dp, above the 260dp device cap -> unchanged.
+        assertEquals(252f, phone.heightDp(336f, 800f), 0.01f)
+        // Landscape phone (360dp): 60% = 216dp caps the 252dp frame.
+        assertEquals(216f, phone.heightDp(336f, 360f), 0.01f)
+        // A tiny screen never pushes the height below what the cap allows.
+        assertEquals(60f, phone.heightDp(336f, 100f), 0.01f)
+        // Unknown screen height applies no extra cap.
+        assertEquals(252f, phone.heightDp(336f, 0f), 0.01f)
+        assertEquals(0.6f, HeroSpec.MAX_HERO_HEIGHT_FRACTION, 0.0001f)
+    }
+
+    @Test
+    fun `hero height on TV and phone screens`() {
+        val tv = HeroSpec.forDevice(DeviceType.TV)
+        val phone = HeroSpec.forDevice(DeviceType.PHONE)
+
+        // TV 1080p (xhdpi) is 960 x 540 dp: 60% of the height = 324dp.
+        assertEquals(324f, tv.heightDp(936f, 540f), 0.01f)
+        // TV 720p (tvdpi) is about 961 x 541 dp.
+        assertEquals(324.6f, tv.heightDp(937f, 541f), 0.01f)
+        // Phone portrait 360 x 800 dp is limited by the width.
+        assertEquals(252f, phone.heightDp(336f, 800f), 0.01f)
+        // Phone landscape 800 x 360 dp is limited by the screen height.
+        assertEquals(216f, phone.heightDp(776f, 360f), 0.01f)
+    }
+
+    @Test
     fun `low ram image loader keeps rgb_565 after hero changes`() {
         val lowRam = imageLoaderConfig(lowRam = true)
 

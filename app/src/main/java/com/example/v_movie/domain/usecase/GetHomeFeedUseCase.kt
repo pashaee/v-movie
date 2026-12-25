@@ -14,6 +14,7 @@ import com.example.v_movie.domain.model.MovieSort
 import com.example.v_movie.domain.model.findAnimationGenreId
 import com.example.v_movie.domain.model.selectHero
 import com.example.v_movie.domain.model.selectYearItems
+import com.example.v_movie.domain.model.uniqueKey
 import com.example.v_movie.domain.repository.MovieRepository
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -77,9 +78,10 @@ class GetHomeFeedUseCase @Inject constructor(
         val yearMovies = yearMoviesDeferred.await()
         val yearSeries = yearSeriesDeferred.await()
 
-        val latestMovies = moviesPage0.getOrNull()?.movies.orEmpty()
-        val latestSeries = seriesPage0.getOrNull()?.movies.orEmpty()
-        val animationMovies = animationPage.getOrNull()?.movies.orEmpty()
+        // A page can repeat an item: every row/hero source is de-duplicated by id+type first.
+        val latestMovies = moviesPage0.getOrNull()?.movies.orEmpty().distinctBy { it.uniqueKey() }
+        val latestSeries = seriesPage0.getOrNull()?.movies.orEmpty().distinctBy { it.uniqueKey() }
+        val animationMovies = animationPage.getOrNull()?.movies.orEmpty().distinctBy { it.uniqueKey() }
 
         val rows = buildList {
             val yearItems = selectYearItems(yearMovies.first, yearSeries.first)
