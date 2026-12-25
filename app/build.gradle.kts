@@ -46,8 +46,8 @@ val releaseKeyAlias = envOrNull("VMOVIE_KEY_ALIAS")
 val releaseKeyPassword = envOrNull("VMOVIE_KEY_PASSWORD")
     ?: if (usingUploadKey) error("VMOVIE_KEY_PASSWORD is required when VMOVIE_KEYSTORE is set") else "android"
 
-val appVersionName = envOrDefault("VMOVIE_VERSION_NAME", "1.0.0")
-val appVersionCode = envOrNull("VMOVIE_VERSION_CODE")?.toIntOrNull() ?: 1
+val appVersionName = envOrDefault("VMOVIE_VERSION_NAME", "1.1.0")
+val appVersionCode = envOrNull("VMOVIE_VERSION_CODE")?.toIntOrNull() ?: 2
 
 android {
     namespace = "com.example.v_movie"
